@@ -12,8 +12,8 @@ from prompts.synthesis_prompts import PROMPT_TEMPLATE
 
 # Configuration
 # Adjust path to point to the correct location relative to post_training/scripts/
-DATA_PATH = "../../postloandialogueseriesmodeling/dataset/src_data.csv"
-OUTPUT_PATH = "../generated_trajectories.jsonl"
+DATA_PATH = "postloandialogueseriesmodeling/dataset/src_data.csv"
+OUTPUT_PATH = "post_training/generated_trajectories.jsonl"
 MAX_SAMPLES = 10  # Start with a small batch for testing
 
 def parse_dialogue(full_dialogue):

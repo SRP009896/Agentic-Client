@@ -11,8 +11,8 @@ from utils import generate_response
 from prompts.memory_prompts import MEMORY_CONSTRUCTION_PROMPT
 
 # Configuration
-DATA_PATH = "../../postloandialogueseriesmodeling/dataset/src_data.csv"
-OUTPUT_PATH = "../memory_snapshots.jsonl"
+DATA_PATH = "postloandialogueseriesmodeling/dataset/src_data.csv"
+OUTPUT_PATH = "post_training/memory_snapshots.jsonl"
 MAX_SAMPLES = 50 # Limit for testing, LLM is slower
 
 class UserMemory:

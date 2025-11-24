@@ -12,7 +12,7 @@ PROMPT_TEMPLATE = """
 - **Available Tools**: 
 1. `lookup_profile`: 查询用户静态画像（基本信息、欠款金额、风险等级）。参数: {{"fields": ["name", "due_date", ...]}}
 2. `lookup_history`: 查询历史对话摘要或特定事件。参数: {{"query": "上次承诺时间"}}
-3. `check_policy`: 查询当前的催收策略/话术规范。参数: {{"intent": "negotiation"}}
+3. `check_policy`: 查询当前的催收策略/话术规范。参数: {{"query": "用户失业，寻求共情施压话术"}} (请生成描述当前状态和需求的自然语言句子)。该查询通常在复杂情况或中高冲突场景、高风险场景下触发使用。
 
 # Task
 请结合 User Input 和 Ground Truth Agent Reply 进行**双向推导**：
