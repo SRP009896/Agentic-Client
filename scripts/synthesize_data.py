@@ -96,19 +96,17 @@ def main():
     df = pd.read_csv(DATA_PATH)
     print(f"Loaded {len(df)} records.")
     
-    all_trajectories = []
-    
     print(f"Processing first {MAX_SAMPLES} cases...")
-    for idx, row in tqdm(df.head(MAX_SAMPLES).iterrows(), total=MAX_SAMPLES):
-        trajectories = process_case(row)
-        all_trajectories.extend(trajectories)
-        
-    print(f"Saving {len(all_trajectories)} trajectories to {OUTPUT_PATH}...")
+    
+    # Open file for streaming write
     with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
-        for t in all_trajectories:
-            f.write(json.dumps(t, ensure_ascii=False) + '\n')
-            
-    print("Done!")
+        for idx, row in tqdm(df.head(MAX_SAMPLES).iterrows(), total=MAX_SAMPLES):
+            trajectories = process_case(row)
+            for t in trajectories:
+                f.write(json.dumps(t, ensure_ascii=False) + '\n')
+                f.flush() # Ensure it's written to disk
+        
+    print(f"Done! Saved trajectories to {OUTPUT_PATH}")
 
 if __name__ == "__main__":
     main()

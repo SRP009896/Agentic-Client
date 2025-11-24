@@ -40,48 +40,46 @@ def main():
     
     samples = long_dialogues.sample(TEST_SAMPLE_SIZE, random_state=42)
     
-    extracted_strategies = []
+    print(f"Found {len(long_dialogues)} long dialogues. Sampling {TEST_SAMPLE_SIZE} for testing...")
     
-    for idx, row in tqdm(samples.iterrows(), total=TEST_SAMPLE_SIZE):
-        dialogue = row['full_dialogue']
-        case_no = row['case_no']
-        
-        # Stage 1: Detection
-        detect_prompt = STRATEGY_DETECTION_PROMPT.format(dialogue=dialogue)
-        detect_res_str = generate_response(detect_prompt, temperature=0.0)
-        detect_res = parse_json_response(detect_res_str)
-        
-        if not detect_res or not detect_res.get('has_highlight'):
-            print(f"Case {case_no}: No highlight detected. Reason: {detect_res.get('reason') if detect_res else 'Parse Error'}")
-            continue
-            
-        print(f"Case {case_no}: Highlight DETECTED! Extracting...")
-        
-        # Stage 2: Extraction
-        extract_prompt = STRATEGY_EXTRACTION_PROMPT.format(dialogue=dialogue)
-        extract_res_str = generate_response(extract_prompt, temperature=0.0)
-        strategy_data = parse_json_response(extract_res_str)
-        
-        if strategy_data:
-            strategy_data['source_case'] = case_no
-            strategy_data['original_dialogue_snippet'] = dialogue[:200] + "..." # Preview
-            extracted_strategies.append(strategy_data)
-        else:
-            print(f"Case {case_no}: Extraction failed.")
-
-    print(f"\nSuccessfully extracted {len(extracted_strategies)} strategies.")
+    samples = long_dialogues.sample(TEST_SAMPLE_SIZE, random_state=42)
     
-    # Save results
+    # Open file for streaming write (JSONL format)
     with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
-        json.dump(extracted_strategies, f, ensure_ascii=False, indent=2)
-        
-    print(f"Saved to {OUTPUT_PATH}")
-    
-    # Print preview
-    for s in extracted_strategies:
-        print(f"\n--- Strategy: {s.get('name')} ---")
-        print(f"Intent: {s.get('intent')}")
-        print(f"Description: {s.get('description')}")
+        for idx, row in tqdm(samples.iterrows(), total=TEST_SAMPLE_SIZE):
+            dialogue = row['full_dialogue']
+            case_no = row['case_no']
+            
+            # Stage 1: Detection
+            detect_prompt = STRATEGY_DETECTION_PROMPT.format(dialogue=dialogue)
+            detect_res_str = generate_response(detect_prompt, temperature=0.0)
+            detect_res = parse_json_response(detect_res_str)
+            
+            if not detect_res or not detect_res.get('has_highlight'):
+                print(f"Case {case_no}: No highlight detected.")
+                continue
+                
+            print(f"Case {case_no}: Highlight DETECTED! Extracting...")
+            
+            # Stage 2: Extraction
+            extract_prompt = STRATEGY_EXTRACTION_PROMPT.format(dialogue=dialogue)
+            extract_res_str = generate_response(extract_prompt, temperature=0.0)
+            strategy_data = parse_json_response(extract_res_str)
+            
+            if strategy_data:
+                strategy_data['source_case'] = case_no
+                strategy_data['original_dialogue_snippet'] = dialogue[:200] + "..."
+                
+                # Write immediately
+                f.write(json.dumps(strategy_data, ensure_ascii=False) + '\n')
+                f.flush()
+                
+                # Preview
+                print(f"--- Extracted: {strategy_data.get('name')} ---")
+            else:
+                print(f"Case {case_no}: Extraction failed.")
+
+    print(f"\nDone! Saved strategies to {OUTPUT_PATH}")
 
 if __name__ == "__main__":
     main()

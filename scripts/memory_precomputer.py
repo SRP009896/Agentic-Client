@@ -84,44 +84,35 @@ def main():
     df = pd.read_csv(DATA_PATH)
     print(f"Loaded {len(df)} records. Starting LLM-based pre-computation (Max {MAX_SAMPLES})...")
     
-    snapshots = []
+    print(f"Loaded {len(df)} records. Starting LLM-based pre-computation (Max {MAX_SAMPLES})...")
     
-    for idx, row in tqdm(df.head(MAX_SAMPLES).iterrows(), total=MAX_SAMPLES):
-        full_dialogue = row.get('full_dialogue', '')
-        turns = parse_dialogue(full_dialogue)
-        
-        # 1. Generate Initial Memory using LLM
-        # This represents the state BEFORE the conversation starts
-        memory = UserMemory(row, full_dialogue)
-        
-        # 2. Generate Snapshots for each Agent Turn
-        context_buffer = []
-        for i, turn in enumerate(turns):
-            speaker = turn['speaker']
-            content = turn['content']
-            
-            if speaker == "催收坐席":
-                snapshot = {
-                    "case_no": row.get('case_no'),
-                    "turn_index": i,
-                    "memory_state": memory.to_dict(), # Currently static for the session
-                    "context_log": list(context_buffer)
-                }
-                snapshots.append(snapshot)
-            
-            # Future: Implement turn-by-turn memory update here
-            # memory.update(content) 
-            
-            context_buffer.append(turn)
-    
-    print(f"Generated {len(snapshots)} snapshots.")
-    print(f"Saving to {OUTPUT_PATH}...")
-    
+    # Open file for streaming write
     with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
-        for s in snapshots:
-            f.write(json.dumps(s, ensure_ascii=False) + '\n')
+        for idx, row in tqdm(df.head(MAX_SAMPLES).iterrows(), total=MAX_SAMPLES):
+            full_dialogue = row.get('full_dialogue', '')
+            turns = parse_dialogue(full_dialogue)
             
-    print("Done!")
+            # 1. Generate Initial Memory using LLM
+            memory = UserMemory(row, full_dialogue)
+            
+            # 2. Generate Snapshots for each Agent Turn
+            context_buffer = []
+            for i, turn in enumerate(turns):
+                speaker = turn['speaker']
+                
+                if speaker == "催收坐席":
+                    snapshot = {
+                        "case_no": row.get('case_no'),
+                        "turn_index": i,
+                        "memory_state": memory.to_dict(),
+                        "context_log": list(context_buffer)
+                    }
+                    f.write(json.dumps(snapshot, ensure_ascii=False) + '\n')
+                    f.flush()
+                
+                context_buffer.append(turn)
+    
+    print(f"Done! Saved snapshots to {OUTPUT_PATH}")
 
 if __name__ == "__main__":
     main()

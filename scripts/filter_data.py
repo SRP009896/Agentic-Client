@@ -45,38 +45,41 @@ def main():
         print(f"Error: Input file {INPUT_PATH} not found.")
         return
 
-    records = []
-    with open(INPUT_PATH, 'r', encoding='utf-8') as f:
-        for line in f:
-            if line.strip():
-                records.append(json.loads(line))
+    print(f"Processing trajectories from {INPUT_PATH}...")
     
-    print(f"Loaded {len(records)} trajectories. Starting evaluation...")
-    
-    filtered_records = []
-    
-    for record in tqdm(records):
-        eval_result = evaluate_trajectory(record)
+    # Open input and output files
+    # We read line by line to avoid loading everything into memory
+    with open(INPUT_PATH, 'r', encoding='utf-8') as fin, \
+         open(OUTPUT_PATH, 'w', encoding='utf-8') as fout:
         
-        if eval_result:
-            record['evaluation'] = eval_result
-            final_score = eval_result.get('final_score', 0)
+        total_lines = sum(1 for _ in open(INPUT_PATH, 'r', encoding='utf-8'))
+        fin.seek(0) # Reset pointer
+        
+        processed_count = 0
+        kept_count = 0
+        
+        for line in tqdm(fin, total=total_lines):
+            if not line.strip():
+                continue
+                
+            record = json.loads(line)
+            eval_result = evaluate_trajectory(record)
             
-            if final_score >= MIN_SCORE:
-                filtered_records.append(record)
-            else:
-                pass
+            if eval_result:
+                record['evaluation'] = eval_result
+                final_score = eval_result.get('final_score', 0)
+                
+                if final_score >= MIN_SCORE:
+                    fout.write(json.dumps(record, ensure_ascii=False) + '\n')
+                    fout.flush()
+                    kept_count += 1
+            
+            processed_count += 1
                 
     print(f"Evaluation complete.")
-    print(f"Original count: {len(records)}")
-    print(f"Filtered count: {len(filtered_records)} (Score >= {MIN_SCORE})")
-    
-    print(f"Saving filtered trajectories to {OUTPUT_PATH}...")
-    with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
-        for record in filtered_records:
-            f.write(json.dumps(record, ensure_ascii=False) + '\n')
-            
-    print("Done!")
+    print(f"Processed count: {processed_count}")
+    print(f"Filtered count: {kept_count} (Score >= {MIN_SCORE})")
+    print(f"Saved filtered trajectories to {OUTPUT_PATH}")
 
 if __name__ == "__main__":
     main()
