@@ -7,6 +7,21 @@ load_dotenv()
 API_KEY = os.getenv("DEEPSEEK_API_KEY", "sk-7CSWe-Fy2uQkk4M0jilFdQ")
 API_BASE_URL = os.getenv("DEEPSEEK_API_BASE", "http://deepseek.llm.ctripcorp.com")
 
+# Path Configuration
+# Default to values compatible with running from Project Root
+RAW_DATA_PATH = os.getenv("RAW_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv")
+POST_TRAINING_DIR = os.getenv("POST_TRAINING_DIR", "post_training")
+
+def get_raw_data_path():
+    """Return absolute path to source data csv."""
+    # If running from scripts/, we might need to adjust, but assuming Project Root execution:
+    return os.path.abspath(RAW_DATA_PATH)
+
+def get_output_path(filename):
+    """Return absolute path for a file in the post_training directory."""
+    return os.path.abspath(os.path.join(POST_TRAINING_DIR, filename))
+
+
 def generate_response(prompt: str, model: str = "ali_deepseek-v3", temperature: float = 0.7) -> str:
     """
     Call DeepSeek API to generate response.

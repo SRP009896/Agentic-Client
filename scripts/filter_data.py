@@ -6,12 +6,12 @@ from tqdm import tqdm
 # Add parent directory to path to allow imports
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from utils import generate_response
+from utils import generate_response, get_output_path
 from prompts.evaluation_prompts import EVALUATION_PROMPT
 
 # Configuration
-INPUT_PATH = "../generated_trajectories.jsonl"
-OUTPUT_PATH = "../filtered_trajectories.jsonl"
+INPUT_PATH = get_output_path("generated_trajectories.jsonl")
+OUTPUT_PATH = get_output_path("filtered_trajectories.jsonl")
 MIN_SCORE = 4  # Keep trajectories with score >= 4 (out of 5)
 
 def evaluate_trajectory(record):

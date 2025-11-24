@@ -7,13 +7,12 @@ from tqdm import tqdm
 # Add parent directory to path to allow imports
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from utils import generate_response
+from utils import generate_response, get_raw_data_path, get_output_path
 from prompts.synthesis_prompts import PROMPT_TEMPLATE
 
 # Configuration
-# Adjust path to point to the correct location relative to post_training/scripts/
-DATA_PATH = "postloandialogueseriesmodeling/dataset/src_data.csv"
-OUTPUT_PATH = "post_training/generated_trajectories.jsonl"
+DATA_PATH = get_raw_data_path()
+OUTPUT_PATH = get_output_path("generated_trajectories.jsonl")
 MAX_SAMPLES = 10  # Start with a small batch for testing
 
 def parse_dialogue(full_dialogue):

@@ -7,12 +7,12 @@ from tqdm import tqdm
 # Add parent directory to path to allow imports
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from utils import generate_response
+from utils import generate_response, get_raw_data_path, get_output_path
 from prompts.strategy_prompts import STRATEGY_DETECTION_PROMPT, STRATEGY_EXTRACTION_PROMPT
 
 # Configuration
-DATA_PATH = "postloandialogueseriesmodeling/dataset/src_data.csv"
-OUTPUT_PATH = "post_training/extracted_strategies_test.json"
+DATA_PATH = get_raw_data_path()
+OUTPUT_PATH = get_output_path("extracted_strategies_test.json")
 TEST_SAMPLE_SIZE = 5 # User requested a few cases for testing
 
 def parse_json_response(response):

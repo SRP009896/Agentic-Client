@@ -1,10 +1,12 @@
 import json
 import os
 import sys
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+from utils import get_output_path
 
 # Configuration
-INPUT_PATH = "post_training/filtered_trajectories.jsonl"
-OUTPUT_PATH = "post_training/sft_train_data.json"
+INPUT_PATH = get_output_path("filtered_trajectories.jsonl")
+OUTPUT_PATH = get_output_path("sft_train_data.json")
 
 TOOL_DEFINITIONS = """
 Available Tools:
