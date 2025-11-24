@@ -44,8 +44,8 @@ def main():
     
     samples = long_dialogues.sample(TEST_SAMPLE_SIZE, random_state=42)
     
-    # Open file for streaming write (JSONL format)
-    with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
+    # Open file for streaming write (JSONL format, append mode)
+    with open(OUTPUT_PATH, 'a', encoding='utf-8') as f:
         for idx, row in tqdm(samples.iterrows(), total=TEST_SAMPLE_SIZE):
             dialogue = row['full_dialogue']
             case_no = row['case_no']

@@ -98,8 +98,8 @@ def main():
     
     print(f"Processing first {MAX_SAMPLES} cases...")
     
-    # Open file for streaming write
-    with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
+    # Open file for streaming write (append mode)
+    with open(OUTPUT_PATH, 'a', encoding='utf-8') as f:
         for idx, row in tqdm(df.head(MAX_SAMPLES).iterrows(), total=MAX_SAMPLES):
             trajectories = process_case(row)
             for t in trajectories:

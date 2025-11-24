@@ -50,15 +50,12 @@ def main():
     # Open input and output files
     # We read line by line to avoid loading everything into memory
     with open(INPUT_PATH, 'r', encoding='utf-8') as fin, \
-         open(OUTPUT_PATH, 'w', encoding='utf-8') as fout:
-        
-        total_lines = sum(1 for _ in open(INPUT_PATH, 'r', encoding='utf-8'))
-        fin.seek(0) # Reset pointer
+         open(OUTPUT_PATH, 'a', encoding='utf-8') as fout:
         
         processed_count = 0
         kept_count = 0
         
-        for line in tqdm(fin, total=total_lines):
+        for line in tqdm(fin):
             if not line.strip():
                 continue
                 
