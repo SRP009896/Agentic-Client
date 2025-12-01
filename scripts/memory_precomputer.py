@@ -100,7 +100,7 @@ def main():
             for i, turn in enumerate(turns):
                 speaker = turn['speaker']
                 
-                if speaker == "催收坐席":
+                if speaker == "坐席":
                     snapshot = {
                         "case_no": row.get('case_no'),
                         "turn_index": i,
