@@ -11,24 +11,35 @@ MODEL_NAME = os.getenv("MODEL_NAME", "ali_deepseek-v3")
 STREAM = eval(os.getenv("STREAM", 'False'))
 
 # Path Configuration
-# Default to values compatible with running from Project Root
-RAW_DATA_PATH = os.getenv("RAW_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv")
-POST_TRAINING_DIR = os.getenv("POST_TRAINING_DIR", "post_training")
+# Determine Project Root based on utils.py location (assumed to be in <Root>/post_training/)
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 
-def get_raw_data_path():
-    """Return absolute path to source data csv."""
-    # If running from scripts/, we might need to adjust, but assuming Project Root execution:
-    # return os.path.abspath(RAW_DATA_PATH)
-    return RAW_DATA_PATH
+def get_data_path(path):
+    """
+    Return absolute path. 
+    If path is relative, resolves it against Project Root.
+    """
+    if not path:
+        return ""
+    if os.path.isabs(path):
+        return path
+    return os.path.join(PROJECT_ROOT, path)
 
 def get_output_path(filename):
     """Return absolute path for a file in the post_training directory."""
-    return os.path.abspath(os.path.join(POST_TRAINING_DIR, filename))
+    return os.path.join(CURRENT_DIR, filename)
 
-
-def generate_response(prompt: str, model: str = MODEL_NAME, temperature: float = 0.7, stream = STREAM) -> str:
+def generate_response(
+    prompt: str, 
+    model: str = DEFAULT_MODEL, 
+    temperature: float = 0.7, 
+    stream: bool = DEFAULT_STREAM,
+    api_key: str = DEFAULT_API_KEY,
+    base_url: str = DEFAULT_API_BASE
+) -> str:
     """
-    Call DeepSeek API to generate response.
+    Generic LLM API call.
     """
     # Unset proxy to avoid connection issues
     os.environ.pop("http_proxy", None)
@@ -36,14 +47,12 @@ def generate_response(prompt: str, model: str = MODEL_NAME, temperature: float =
     os.environ.pop("HTTP_PROXY", None)
     os.environ.pop("HTTPS_PROXY", None)
 
-    if not API_KEY:
-        return "Error: API_KEY environment variable not set."
-        return "Error: API_KEY environment variable not set."
+    if not api_key:
+        return "Error: API_KEY not provided and not found in environment."
 
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {API_KEY}"
-        # "Authorization": f"{API_KEY}"
+        "Authorization": f"Bearer {api_key}"
     }
 
     payload = {
@@ -55,12 +64,13 @@ def generate_response(prompt: str, model: str = MODEL_NAME, temperature: float =
 
     try:
         response = requests.post(
-            f"{API_BASE_URL}/chat/completions", 
+            f"{base_url}/chat/completions", 
             headers=headers, 
             json=payload,
             proxies={"http": None, "https": None}
         )
         response.raise_for_status()
+        
         if stream:
             full_content = ""
             for line in response.iter_lines():
@@ -68,7 +78,7 @@ def generate_response(prompt: str, model: str = MODEL_NAME, temperature: float =
                     line = line.decode('utf-8').strip()
                     if line.startswith('data: '):
                         data = line[6:]
-                        if data != '[DONE]':  # 忽略结束标记
+                        if data != '[DONE]':
                             try:
                                 chunk = json.loads(data)
                                 delta = chunk['choices'][0]['delta']

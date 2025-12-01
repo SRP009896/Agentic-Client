@@ -7,11 +7,11 @@ from tqdm import tqdm
 # Add parent directory to path to allow imports
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from utils import generate_response, get_raw_data_path, get_output_path
+from utils import generate_response, get_data_path, get_output_path
 from prompts.memory_prompts import MEMORY_CONSTRUCTION_PROMPT
 
 # Configuration
-DATA_PATH = get_raw_data_path()
+DATA_PATH = get_data_path(os.getenv("RAW_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv"))
 OUTPUT_PATH = get_output_path("memory_snapshots.jsonl")
 MAX_SAMPLES = 50 # Limit for testing, LLM is slower
 

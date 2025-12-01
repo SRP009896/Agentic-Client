@@ -7,11 +7,17 @@ from tqdm import tqdm
 # Add parent directory to path to allow imports
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from utils import generate_response, get_raw_data_path, get_output_path
+from utils import generate_response, get_data_path, get_output_path
 from prompts.synthesis_prompts import PROMPT_TEMPLATE
+from prompts.quality_prompts import TURN_QUALITY_PROMPT
+
+# SMALL_MODEL_API_KEY, SMALL_MODEL_API_BASE, SMALL_MODEL_NAME
+SMALL_MODEL_API_KEY = os.getenv("SMALL_MODEL_API_KEY", "sk-7CSWe-Fy2uQkk4M0jilFdQ")
+SMALL_MODEL_API_BASE = os.getenv("SMALL_MODEL_API_BASE", "http://deepseek.llm.ctripcorp.com")
+SMALL_MODEL_NAME = os.getenv("SMALL_MODEL_NAME", "qwen2.5-7b-instruct")
 
 # Configuration
-DATA_PATH = get_raw_data_path()
+DATA_PATH = get_data_path(os.getenv("PROCESSED_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv"))
 OUTPUT_PATH = get_output_path("generated_trajectories.jsonl")
 MAX_SAMPLES = 10  # Start with a small batch for testing
 
@@ -31,6 +37,27 @@ def parse_dialogue(full_dialogue):
                 speaker, content = parts
                 turns.append({"speaker": speaker.strip(), "content": content.strip()})
     return turns
+
+def check_turn_quality(context_str, agent_reply):
+    """Gatekeeper: Check if this turn is worth synthesizing."""
+    prompt = TURN_QUALITY_PROMPT.format(context_str=context_str, agent_reply=agent_reply)
+    try:
+        response = generate_response(
+            prompt, 
+            model=SMALL_MODEL_NAME,
+            api_key=SMALL_MODEL_API_KEY,
+            base_url=SMALL_MODEL_API_BASE,
+            temperature=0.0
+        )
+        if "```json" in response:
+            response = response.split("```json")[1].split("```")[0].strip()
+        elif "```" in response:
+            response = response.split("```")[1].split("```")[0].strip()
+        
+        res_json = json.loads(response)
+        return res_json.get('keep', False)
+    except Exception:
+        return True # Default keep on error
 
 def process_case(case_row):
     """
@@ -55,43 +82,47 @@ def process_case(case_row):
                 user_input = content
                 agent_reply = next_turn['content']
                 
-                # Build prompt
+                # Build context string
                 context_turns = context[-5:]
                 context_str = "\n".join([f"{t['speaker']}: {t['content']}" for t in context_turns])
                 
-                prompt = PROMPT_TEMPLATE.format(
-                    context=context_str,
-                    user_input=user_input,
-                    agent_reply=agent_reply
-                )
-                
-                # Generate trajectory
-                try:
-                    response = generate_response(prompt)
+                # --- Gatekeeper Check ---
+                if check_turn_quality(context_str, agent_reply):
+                    # Build prompt for Teacher Model
+                    prompt = PROMPT_TEMPLATE.format(
+                        context=context_str,
+                        user_input=user_input,
+                        agent_reply=agent_reply
+                    )
                     
-                    if response and "<observation>" in response:
-                        trajectories.append({
-                            "case_no": case_row.get('case_no', 'unknown'),
-                            "turn_index": i,
-                            "context": context_str,
-                            "user_input": user_input,
-                            "agent_reply": agent_reply,
-                            "trajectory": response
-                        })
-                except Exception as e:
-                    print(f"Error generating: {e}")
+                    # Generate trajectory
+                    try:
+                        response = generate_response(prompt)
+                        
+                        if response and "<observation>" in response:
+                            trajectories.append({
+                                "case_no": case_row.get('case_no', 'unknown'),
+                                "turn_index": i,
+                                "context": context_str,
+                                "user_input": user_input,
+                                "agent_reply": agent_reply,
+                                "trajectory": response
+                            })
+                    except Exception as e:
+                        print(f"Error generating: {e}")
+                else:
+                    # print(f"Skipped low quality turn: {agent_reply[:20]}...")
+                    pass
         
         context.append(turn)
         
     return trajectories
 
 def main():
-    print("Loading data...")
+    print(f"Loading data from {DATA_PATH}...")
     if not os.path.exists(DATA_PATH):
-        abs_path = os.path.abspath(DATA_PATH)
-        if not os.path.exists(abs_path):
-             print(f"Error: Data file not found at {DATA_PATH} or {abs_path}")
-             return
+        print(f"Error: Data file not found at {DATA_PATH}")
+        return
 
     df = pd.read_csv(DATA_PATH)
     print(f"Loaded {len(df)} records.")
