@@ -1,11 +1,14 @@
 import os
+import json
 import requests
 from dotenv import load_dotenv
 
 load_dotenv()
 
-API_KEY = os.getenv("DEEPSEEK_API_KEY", "sk-7CSWe-Fy2uQkk4M0jilFdQ")
-API_BASE_URL = os.getenv("DEEPSEEK_API_BASE", "http://deepseek.llm.ctripcorp.com")
+API_KEY = os.getenv("API_KEY", "sk-7CSWe-Fy2uQkk4M0jilFdQ")
+API_BASE_URL = os.getenv("API_BASE", "http://deepseek.llm.ctripcorp.com")
+MODEL_NAME = os.getenv("MODEL_NAME", "ali_deepseek-v3")
+STREAM = eval(os.getenv("STREAM", 'False'))
 
 # Path Configuration
 # Default to values compatible with running from Project Root
@@ -22,7 +25,7 @@ def get_output_path(filename):
     return os.path.abspath(os.path.join(POST_TRAINING_DIR, filename))
 
 
-def generate_response(prompt: str, model: str = "ali_deepseek-v3", temperature: float = 0.7) -> str:
+def generate_response(prompt: str, model: str = MODEL_NAME, temperature: float = 0.7, stream = STREAM) -> str:
     """
     Call DeepSeek API to generate response.
     """
@@ -33,7 +36,7 @@ def generate_response(prompt: str, model: str = "ali_deepseek-v3", temperature: 
     os.environ.pop("HTTPS_PROXY", None)
 
     if not API_KEY:
-        return "Error: DEEPSEEK_API_KEY environment variable not set."
+        return "Error: API_KEY environment variable not set."
 
     headers = {
         "Content-Type": "application/json",
@@ -44,7 +47,7 @@ def generate_response(prompt: str, model: str = "ali_deepseek-v3", temperature: 
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": temperature,
-        "stream": False
+        "stream": stream
     }
 
     try:
@@ -55,8 +58,25 @@ def generate_response(prompt: str, model: str = "ali_deepseek-v3", temperature: 
             proxies={"http": None, "https": None}
         )
         response.raise_for_status()
-        data = response.json()
-        return data['choices'][0]['message']['content']
+        if stream:
+            full_content = ""
+            for line in response.iter_lines():
+                if line:
+                    line = line.decode('utf-8').strip()
+                    if line.startswith('data: '):
+                        data = line[6:]
+                        if data != '[DONE]':  # 忽略结束标记
+                            try:
+                                chunk = json.loads(data)
+                                delta = chunk['choices'][0]['delta']
+                                if 'content' in delta:
+                                    full_content += delta['content']
+                            except json.JSONDecodeError:
+                                continue
+            return full_content
+        else:
+            data = response.json()
+            return data['choices'][0]['message']['content']
     except Exception as e:
         print(f"API Call Error: {e}")
         return ""
