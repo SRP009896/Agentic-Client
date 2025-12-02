@@ -14,7 +14,6 @@ DIALOGUE_QUALITY_PROMPT = """
 请仅输出 JSON，不要包含其他文本：
 {{
     "is_valid": true/false,
-    "reason": "简要说明原因",
     "score": 1-5 (5为高质量)
 }}
 """
@@ -37,7 +36,6 @@ TURN_QUALITY_PROMPT = """
 # 输出格式 (JSON)
 请仅输出 JSON：
 {{
-    "keep": true/false,
-    "reason": "拒绝原因"
+    "keep": true/false
 }}
 """

@@ -13,7 +13,7 @@ STREAM = eval(os.getenv("STREAM", 'False'))
 # Path Configuration
 # Determine Project Root based on utils.py location (assumed to be in <Root>/post_training/)
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
+PROJECT_ROOT = CURRENT_DIR
 
 def get_data_path(path):
     """
@@ -32,11 +32,11 @@ def get_output_path(filename):
 
 def generate_response(
     prompt: str, 
-    model: str = DEFAULT_MODEL, 
+    model: str = MODEL_NAME, 
     temperature: float = 0.7, 
-    stream: bool = DEFAULT_STREAM,
-    api_key: str = DEFAULT_API_KEY,
-    base_url: str = DEFAULT_API_BASE
+    stream: bool = STREAM,
+    api_key: str = API_KEY,
+    base_url: str = API_BASE_URL
 ) -> str:
     """
     Generic LLM API call.

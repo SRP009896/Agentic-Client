@@ -26,8 +26,8 @@ SMALL_MODEL_API_KEY = os.getenv("SMALL_MODEL_API_KEY", "sk-7CSWe-Fy2uQkk4M0jilFd
 SMALL_MODEL_API_BASE = os.getenv("SMALL_MODEL_API_BASE", "http://deepseek.llm.ctripcorp.com")
 SMALL_MODEL_NAME = os.getenv("SMALL_MODEL_NAME", "qwen2.5-7b-instruct")
 # Input/Output Paths
-INPUT_PATH = get_data_path(os.getenv("PROCESSED_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv"))
-OUTPUT_PATH = get_output_path("cleaned_data.csv")
+INPUT_PATH = get_data_path(os.getenv("RAW_DATA_PATH", "dataset/src_data.csv"))
+OUTPUT_PATH = get_output_path(os.getenv("PROCESSED_DATA_PATH", "dataset/filtered.csv"))
 
 def parse_dialogue(full_dialogue):
     turns = []

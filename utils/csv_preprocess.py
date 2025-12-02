@@ -5,8 +5,8 @@
 import csv
 import os
 
-input_file = 'data/postloan_initial_data.csv'
-output_file = 'data/postloan_initial_data_fixed.csv'
+input_file = 'data/postloan_initial_data_stage0.csv'
+output_file = 'data/postloan_initial_data_stage1.csv'
 
 # Try reading with utf-8 first, then gbk/gb18030 if it fails
 encodings = ['utf-8', 'gbk', 'gb18030']
