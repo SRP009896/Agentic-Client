@@ -100,6 +100,7 @@ def main():
         return
         
     df = pd.read_csv(INPUT_PATH)
+    df = df[df['due_date'] > '2025-07-16']
     print(f"Loaded {len(df)} records.")
     
     # Batch configuration
@@ -113,7 +114,8 @@ def main():
     
     # Clear existing file if we are starting fresh
     if os.path.exists(OUTPUT_PATH):
-        os.remove(OUTPUT_PATH)
+        # os.remove(OUTPUT_PATH)
+        pass
     
     print(f"Starting filtering... Output will be streamed to {OUTPUT_PATH}")
     

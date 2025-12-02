@@ -19,7 +19,7 @@ SMALL_MODEL_NAME = os.getenv("SMALL_MODEL_NAME", "qwen2.5-7b-instruct")
 # Configuration
 DATA_PATH = get_data_path(os.getenv("PROCESSED_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv"))
 OUTPUT_PATH = get_output_path("generated_trajectories.jsonl")
-MAX_SAMPLES = 10  # Start with a small batch for testing
+MAX_SAMPLES = -1  # Start with a small batch for testing
 
 def parse_dialogue(full_dialogue):
     """
@@ -77,12 +77,12 @@ def process_case(case_row):
         # We look for User -> Collector transitions
         if speaker == "用户" and i + 1 < len(turns):
             next_turn = turns[i+1]
-            if next_turn['speaker'] == "催收坐席":
+            if next_turn['speaker'] == "坐席":
                 # Found a pair: User Input -> Agent Reply
                 user_input = content
                 agent_reply = next_turn['content']
                 
-                # Build context string
+                # Build context string``
                 context_turns = context[-5:]
                 context_str = "\n".join([f"{t['speaker']}: {t['content']}" for t in context_turns])
                 
