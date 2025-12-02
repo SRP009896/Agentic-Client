@@ -102,9 +102,21 @@ def main():
     df = pd.read_csv(INPUT_PATH)
     print(f"Loaded {len(df)} records.")
     
-    valid_records = []
+    # Batch configuration
+    BATCH_SIZE = 100
+    buffer = []
+    first_batch = True
+    total_kept = 0
     
-    print("Starting filtering...")
+    # Ensure output directory exists
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    
+    # Clear existing file if we are starting fresh
+    if os.path.exists(OUTPUT_PATH):
+        os.remove(OUTPUT_PATH)
+    
+    print(f"Starting filtering... Output will be streamed to {OUTPUT_PATH}")
+    
     for idx, row in tqdm(df.iterrows(), total=len(df)):
         dialogue = row.get('full_dialogue', '')
         turns = parse_dialogue(dialogue)
@@ -119,13 +131,28 @@ def main():
         if not passed:
             continue
             
-        valid_records.append(row)
+        buffer.append(row)
         
-    print(f"Filtering complete. Kept {len(valid_records)} / {len(df)} records.")
-    
-    # Save
-    valid_df = pd.DataFrame(valid_records)
-    valid_df.to_csv(OUTPUT_PATH, index=False)
+        # Flush buffer if full
+        if len(buffer) >= BATCH_SIZE:
+            batch_df = pd.DataFrame(buffer)
+            mode = 'w' if first_batch else 'a'
+            header = first_batch
+            batch_df.to_csv(OUTPUT_PATH, mode=mode, header=header, index=False)
+            
+            total_kept += len(buffer)
+            buffer = []
+            first_batch = False
+            
+    # Flush remaining records
+    if buffer:
+        batch_df = pd.DataFrame(buffer)
+        mode = 'w' if first_batch else 'a'
+        header = first_batch
+        batch_df.to_csv(OUTPUT_PATH, mode=mode, header=header, index=False)
+        total_kept += len(buffer)
+        
+    print(f"Filtering complete. Kept {total_kept} / {len(df)} records.")
     print(f"Saved cleaned data to {OUTPUT_PATH}")
 
 if __name__ == "__main__":
