@@ -10,10 +10,9 @@ OUTPUT_PATH = get_output_path("sft_train_data.json")
 
 TOOL_DEFINITIONS = """
 Available Tools:
-1. lookup_profile(fields: list): 查询用户画像、债务详情、风险等级。
-2. lookup_history(query: str, limit: int): 查询历史交互记录。
-3. check_policy(query: str): 查询催收策略。输入应为描述当前情况和需求的自然语言句子 (e.g. "用户失业，寻求共情施压话术")。该查询通常在复杂情况或中高冲突场景、高风险场景下触发使用。
-4. calculate_plan(principal: float, months: int): 计算还款计划。
+1. lookup_profile(query: str): 检索用户的个人知识图谱 (PKG)。支持查询静态属性、行为模式及历史交互事件。
+2. check_policy(query: str): 查询催收策略。输入应为描述当前情况和需求的自然语言句子 (e.g. "用户失业，寻求共情施压话术")。该查询通常在复杂情况或中高冲突场景、高风险场景下触发使用。
+3. calculate_plan(principal: float, months: int): 计算还款计划。
 """
 
 SYSTEM_PROMPT = f"""你是一位专业的催收专家。你的任务是分析对话上下文，使用可用工具观察必要信息，制定策略决策，然后生成合适的回复。
