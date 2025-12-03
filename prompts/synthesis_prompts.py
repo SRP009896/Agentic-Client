@@ -10,8 +10,7 @@ PROMPT_TEMPLATE = """
 - **Ground Truth Agent Reply**: "{agent_reply}"
 
 - **Available Tools**: 
-1. `lookup_profile`: 检索用户的**个人知识图谱 (Personal Knowledge Graph)**。支持通过自然语言查询用户的静态属性（如“欠款金额”）或动态行为模式（如“用户对施压的反应”、“历史履约情况”）。系统会执行 Graph RAG 并返回相关联的三元组或总结。参数: {{"query": "描述你想查询的信息"}}。
-2. `lookup_history`: 查询历史对话摘要或特定事件。参数: {{"query": "上次承诺时间"}}
+1. `lookup_profile`: 检索用户的**个人知识图谱 (Personal Knowledge Graph)**。支持通过自然语言查询用户的静态属性（如“欠款金额”）、动态行为模式（如“用户对施压的反应”）或**历史交互事件**（如“上次承诺还款的时间”）。系统会执行 Graph RAG 并返回相关联的三元组或总结。参数: {{"query": "描述你想查询的信息"}}。
 3. `check_policy`: 查询当前的催收策略/话术规范。参数: {{"query": "用户失业，寻求共情施压话术"}} (请生成描述当前状态和需求的自然语言句子)。该查询通常在复杂情况或中高冲突场景、高风险场景下触发使用。
 
 # Task
