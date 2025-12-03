@@ -102,45 +102,45 @@ SFT 只能让模型学会"模仿"思考的格式，但模型可能会产生"幻�
 
 ---
 
-## 7. 记忆更新机制 (Memory Update)
+## 7. 记忆更新机制 (Personal Knowledge Graph)
 
-您提到的"记忆更新"是另一个关键环节。我们建议将其与"回复生成"解耦，作为一个独立的 **Listener Agent** 或 **Memory Model**。
+我们将 Memory 升级为 **个人知识图谱 (Personal Knowledge Graph, PKG)**，以支持更复杂的因果推理和博弈策略。
 
-### 7.1 为什么解耦？
--   **认知负荷**：说话（Output）和 记笔记（Update）是两种不同的思维模式。
--   **时机不同**：说话是实时的，记忆更新可以是异步的。
+### 7.1 核心架构：Lightweight Textual Graph
+为了兼顾表达能力和工程效率，我们不使用重型 Graph DB，而是采用 **"文本三元组 + 向量检索"** 的方案。
 
-### 7.2 训练数据构建 (SFT)
+*   **存储格式**: List of Triples `(Head Entity, Relation, Tail Entity)`
+    *   *Example*: `("用户", "职业", "外卖员")`, `("用户", "施压反应", "恐慌")`, `("承诺还款", "结果", "违约")`
+*   **检索机制 (Graph RAG)**:
+    *   Agent 发出自然语言 Query (e.g., "用户对威胁的反应")。
+    *   系统对 Query 进行 Embedding。
+    *   系统对所有 Triples 进行 Embedding。
+    *   计算相似度，返回 Top-K 相关三元组，并拼接成自然语言 Context。
 
-我们同样可以使用 `src_data.csv` 来训练这个能力。
+### 7.2 训练数据构建 (Memory Extraction)
+我们需要修改 `memory_precomputer.py`，使其不仅仅生成 JSON，而是提取三元组。
 
 **Input**:
--   Old Memory (当前画像/摘要)
--   New Dialogue Turn (最新的一轮对话)
+-   Dialogue History
+-   Metadata
 
-**Target (由 Teacher Model 生成)**:
--   **Decision**: 是否需要更新？(Boolean)
--   **Update Content**: 需要更新什么字段？（例如：`{"financial_status": "update to 失业"}`）
+**Target (LLM Extraction)**:
+-   **Entities**: 识别关键实体（人、事件、属性）。
+-   **Relations**: 识别实体间的关系（因果、属性、时序）。
 
 **Prompt 示例**:
 ```text
-<input>
-  <memory>...</memory>
-  <turn>用户: "我刚丢了工作，这几天实在没钱。"</turn>
-</input>
-
-<output>
-  <thought>用户提到了就业状态变化，这是一个关键信息，需要更新画像。</thought>
-  <update_action>TRUE</update_action>
-  <update_delta>
-    {"inferred_financial_status": "失业，无收入"}
-  </update_delta>
-</output>
+请从对话中提取关键信息，构建用户的个人知识图谱。请输出三元组列表：
+1. (用户, 职业, 外卖员)
+2. (用户, 施压耐受度, 低)
+3. (上次通话, 结果, 承诺还款)
 ```
 
-这样，我们就有两个专门的模型（或同一个模型的两个模式）：
-1.  **Speaker Model**: 负责 Observation -> Decision -> Utterance
-2.  **Listener Model**: 负责 Observation -> Memory Update
+### 7.3 动态更新 (Listener Agent)
+在 RL 阶段，Listener Agent 负责维护这个图谱：
+1.  **Add Node/Edge**: 发现新信息。
+2.  **Update Edge**: 修正旧信息（如：职业变更）。
+3.  **Merge Nodes**: 实体对齐。
 
 ---
 

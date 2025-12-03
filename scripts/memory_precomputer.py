@@ -49,11 +49,11 @@ class UserMemory:
         except Exception as e:
             print(f"Error generating memory for case {self.raw_data.get('case_no')}: {e}")
             # Fallback to simple structure if LLM fails
-            return {
-                "profile": {"name": "Unknown", "risk_level": "Unknown"},
-                "debt": {"total_due": self.raw_data.get('new_coll_prcp_amt', 0)},
-                "history": []
-            }
+            return [
+                ["用户", "姓名", "未知"],
+                ["用户", "风险等级", "未知"],
+                ["用户", "当前欠款", str(self.raw_data.get('new_coll_prcp_amt', 0))]
+            ]
 
     def to_dict(self):
         return self.memory_state
