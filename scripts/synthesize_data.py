@@ -7,8 +7,9 @@ from tqdm import tqdm
 # Add parent directory to path to allow imports
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
+import random
 from utils import generate_response, get_data_path, get_output_path
-from prompts.synthesis_prompts import PROMPT_TEMPLATE
+from prompts.synthesis_prompts import PROMPT_PERFECT, PROMPT_NOISY, PROMPT_FAILED
 from prompts.quality_prompts import TURN_QUALITY_PROMPT
 
 # SMALL_MODEL_API_KEY, SMALL_MODEL_API_BASE, SMALL_MODEL_NAME
@@ -88,8 +89,17 @@ def process_case(case_row):
                 
                 # --- Gatekeeper Check ---
                 if check_turn_quality(context_str, agent_reply):
+                    # Randomly select prompt strategy
+                    rand_val = random.random()
+                    if rand_val < 0.7:
+                        selected_prompt_template = PROMPT_PERFECT
+                    elif rand_val < 0.9:
+                        selected_prompt_template = PROMPT_NOISY
+                    else:
+                        selected_prompt_template = PROMPT_FAILED
+
                     # Build prompt for Teacher Model
-                    prompt = PROMPT_TEMPLATE.format(
+                    prompt = selected_prompt_template.format(
                         context=context_str,
                         user_input=user_input,
                         agent_reply=agent_reply
@@ -106,7 +116,8 @@ def process_case(case_row):
                                 "context": context_str,
                                 "user_input": user_input,
                                 "agent_reply": agent_reply,
-                                "trajectory": response
+                                "trajectory": response,
+                                "mode": mode
                             })
                     except Exception as e:
                         print(f"Error generating: {e}")
