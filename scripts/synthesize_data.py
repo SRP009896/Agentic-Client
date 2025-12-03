@@ -92,10 +92,13 @@ def process_case(case_row):
                     # Randomly select prompt strategy
                     rand_val = random.random()
                     if rand_val < 0.7:
+                        mode = 'perfect'
                         selected_prompt_template = PROMPT_PERFECT
                     elif rand_val < 0.9:
+                        mode = 'noisy'
                         selected_prompt_template = PROMPT_NOISY
                     else:
+                        mode = 'failed'
                         selected_prompt_template = PROMPT_FAILED
 
                     # Build prompt for Teacher Model
