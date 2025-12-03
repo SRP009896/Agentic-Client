@@ -25,7 +25,7 @@ PROMPT_PERFECT = """
 严格使用以下 XML 格式：
 
 <observation>
-  <thought>分析是否需要查阅信息...</thought>
+  <thought>通过short-thought（因为要考虑到时延）分析是否需要查阅信息...</thought>
   <!-- 如果需要查，使用 call_tool -->
   <call_tool name="tool_name">
     {{"param": "value"}}
@@ -37,7 +37,7 @@ PROMPT_PERFECT = """
 </observation>
 
 <decision>
-  <thought>分析当前策略...</thought>
+  <thought>通过short-thought（因为要考虑到时延）分析当前策略...</thought>
   <strategy>策略名称</strategy>
   <intent>意图描述</intent>
 </decision>
@@ -83,7 +83,7 @@ PROMPT_NOISY = """
 严格使用以下 XML 格式：
 
 <observation>
-  <thought>分析是否需要查阅信息...</thought>
+  <thought>通过short-thought（因为要考虑到时延）分析是否需要查阅信息...</thought>
   <call_tool name="tool_name">
     {{"param": "value"}}
   </call_tool>
@@ -94,7 +94,7 @@ PROMPT_NOISY = """
 </observation>
 
 <decision>
-  <thought>虽然检索结果包含干扰信息(如...)，但我提取到了核心信息(如...)，因此决定...</thought>
+  <thought>通过short-thought（因为要考虑到时延）分析observation中的信息的有效性并给出策略...</thought>
   <strategy>策略名称</strategy>
   <intent>意图描述</intent>
 </decision>
@@ -130,7 +130,7 @@ PROMPT_FAILED = """
 如果坐席的回复是**询问类**（如“请问您是本人吗？”、“您现在方便说话吗？”）或**通用施压/安抚类**（如“请您务必重视”、“我们也不想走法律程序”），且**完全不包含**具体的数字、日期或个性化历史细节：
 1.  **Action**: 模拟 `<call_tool>`。
 2.  **Output**: `<tool_output>` 必须为 **空列表 []**。
-3.  **Thought**: 在 `<decision>` 中明确体现：“尝试查询了...，但未发现相关记录，因此决定直接询问用户/采用通用话术”。
+3.  **Thought**: 通过简单的thought（因为要考虑到时延）在 `<decision>` 中要思考引导出没有得到返回结果下该如何决策更合适。
 
 **场景 B: 不适合模拟失败 (必须回退)**
 如果坐席回复中明确包含了具体信息（如“您欠款5000元”、“您上周三承诺过”）：
@@ -140,7 +140,7 @@ PROMPT_FAILED = """
 严格使用以下 XML 格式：
 
 <observation>
-  <thought>尝试查询用户信息...</thought>
+  <thought>通过short-thought（因为要考虑到时延）分析是否需要查询信息...</thought>
   <call_tool name="lookup_profile">
     {{"query": "..."}}
   </call_tool>
@@ -150,7 +150,7 @@ PROMPT_FAILED = """
 </observation>
 
 <decision>
-  <thought>查询结果为空，无法获取...信息。根据当前情况，决定直接向用户发起询问/使用通用话术...</thought>
+  <thought>通过short-thought（因为要考虑到时延）分析没有得到返回结果下该如何决策更合适...</thought>
   <strategy>...</strategy>
   <intent>...</intent>
 </decision>
