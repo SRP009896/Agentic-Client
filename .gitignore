@@ -1,6 +1,11 @@
 *.csv
 *.jsonl
 *.json
+*.sh
+*.pkl
+*.faiss
 
 __pycache__
 .env
+
+output/
