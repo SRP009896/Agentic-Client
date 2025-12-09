@@ -26,6 +26,49 @@ STRATEGY_DETECTION_PROMPT = """
 
 STRATEGY_EXTRACTION_PROMPT = """
 # Role
+你是一个催收策略分析师。这段对话被标记为"包含高光策略"，请将其抽象为标准的 SOP 条目。
+
+# Input
+- **User Profile**:
+{user_profile}
+
+- **Dialogue Log**:
+{dialogue}
+
+# Task
+请分析对话，将其拆解为一个或若干个**原子化的战术/SOP条目 (Atomic Tactics)**。
+每个条目遵循 "Trigger (触发条件) -> Action (执行动作)" 的逻辑，不要包含复杂的流程。
+
+PS：
+原子化战术/SOP条目的含义：每个条目的执行动作应该是可以在一次utterance讲话中完成的。
+高光策略应当是**包含沟通谈判技巧、施压、争议处理与协商、引导对话向有利方向发展**的策略；简单的寒暄、身份确认、无效争吵和让对话偏离主题甚至走向更糟糕的方向的对话，**不被视为高光策略**。
+
+# Output Schema
+输出一个 JSON 列表 (List of Objects)，每个对象包含：
+[
+  {{
+    "name": "战术名称 (e.g., 第三方隐私保护)",
+    "trigger": "用户具体表达了什么意图/观点/想法/主题/...触发了该策略? (e.g. '用户询问债务细节并质疑欠款的真实性')",
+    "action": "坐席采取的具体行动 (e.g. '拒绝透露细节，仅要求转告')",
+    "reasoning": "该策略背后的逻辑或合规原因",
+    "script_template": "话术模板 (e.g. '涉及客户隐私不便透露...')",
+    "applicability": {{
+        "user_state": ["适用用户状态"],
+        "dialogue_stage": "适用对话阶段",
+        "risk_level": ["适用风险等级（低/中/高)"]
+    }}
+  }},
+  ...
+]
+
+# Output Format
+只输出标准的 JSON 列表字符串。
+"""
+
+
+
+STRATEGY_EXTRACTION_PROMPT_VERSION2 = """
+# Role
 你是一个催收策略分析师。既然这段对话被标记为"包含高光策略"，请将其抽象为标准的 SOP 条目。
 
 # Input

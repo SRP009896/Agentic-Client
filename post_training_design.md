@@ -112,10 +112,25 @@ SFT 只能让模型学会"模仿"思考的格式，但模型可能会产生"幻�
 *   **存储格式**: List of Triples `(Head Entity, Relation, Tail Entity)`
     *   *Example*: `("用户", "职业", "外卖员")`, `("用户", "施压反应", "恐慌")`, `("承诺还款", "结果", "违约")`
 *   **检索机制 (Graph RAG)**:
-    *   Agent 发出自然语言 Query (e.g., "用户对威胁的反应")。
-    *   系统对 Query 进行 Embedding。
-    *   系统对所有 Triples 进行 Embedding。
-    *   计算相似度，返回 Top-K 相关三元组，并拼接成自然语言 Context。
+    为了充分利用图谱的结构信息（特别是因果链），我们将采用 **"混合检索 + 子图扩展" (Hybrid Retrieval + Subgraph Expansion)** 策略：
+
+    1.  **语义检索 (Semantic Search)**:
+        *   将三元组转化为文本 (e.g., "用户 施压耐受度 低") 并计算 Embedding。
+        *   根据 Query 检索 Top-K 相关三元组。
+        *   *目的*: 捕捉模糊的意图（如"用户怎么看威胁"）。
+
+    2.  **关键词匹配 (Keyword Matching)**:
+        *   对 Query 中的关键实体（金额、日期、人名）进行精确匹配。
+        *   *目的*: 保证核心事实（如"5000元"）不丢失。
+
+    3.  **子图扩展 (Subgraph Expansion) - 关键步骤**:
+        *   对于检索到的每一个三元组 `(S, P, O)`，检查 `O` 是否作为 Subject 出现在其他三元组中。
+        *   如果是，将这些"下一跳"三元组也加入上下文。
+        *   *Example*: 检索到 `("10月1日通话", "结果", "承诺还款")` -> 自动扩展出 `("承诺还款", "状态", "违约")`。
+        *   *目的*: **还原事件的因果链条**，这是图谱相对于文档检索的核心优势。
+
+    4.  **上下文生成**:
+        *   将扩展后的子图转化为自然语言描述，作为 `<tool_output>` 返回给 Agent。
 
 ### 7.2 训练数据构建 (Memory Extraction)
 我们需要修改 `memory_precomputer.py`，使其不仅仅生成 JSON，而是提取三元组。
@@ -141,6 +156,19 @@ SFT 只能让模型学会"模仿"思考的格式，但模型可能会产生"幻�
 1.  **Add Node/Edge**: 发现新信息。
 2.  **Update Edge**: 修正旧信息（如：职业变更）。
 3.  **Merge Nodes**: 实体对齐。
+
+### 7.4 技术选型 (Technology Selection)
+
+考虑到系统的**可扩展性**与**训练效率**的平衡，我们建议采用双轨制方案：
+
+1.  **RL 训练阶段 (Simulation Env)**: **NetworkX + FAISS**
+    *   *特点*: 纯内存操作，极低延迟。
+    *   *理由*: RL 训练需要跑数百万个 Step，任何额外的 I/O 开销（如数据库连接、框架封装层）都会成为瓶颈。对于单用户的几十条三元组，NetworkX 足够高效。
+
+2.  **生产/推理阶段 (Production)**: **LlamaIndex + Graph Store**
+    *   *特点*: 标准化的 Graph RAG 实现，支持持久化。
+    *   *理由*: LlamaIndex 的 `KnowledgeGraphIndex` 完美封装了"混合检索"和"子图扩展"逻辑，且支持 Neo4j/Nebula 等图数据库后端，具备极强的横向扩展能力。
+    *   *迁移*: 从 NetworkX 到 LlamaIndex 的逻辑迁移非常平滑（数据结构一致）。
 
 ---
 

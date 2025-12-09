@@ -5,14 +5,13 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from utils import get_output_path
 
 # Configuration
-INPUT_PATH = get_output_path("filtered_trajectories.jsonl")
+INPUT_PATH = get_output_path("generated_trajectories.jsonl")
 OUTPUT_PATH = get_output_path("sft_train_data.json")
 
 TOOL_DEFINITIONS = """
 Available Tools:
 1. lookup_profile(query: str): 检索用户的个人知识图谱 (PKG)。支持查询静态属性、行为模式及历史交互事件。
 2. check_policy(query: str): 查询催收策略。输入应为描述当前情况和需求的自然语言句子 (e.g. "用户失业，寻求共情施压话术")。该查询通常在复杂情况或中高冲突场景、高风险场景下触发使用。
-3. calculate_plan(principal: float, months: int): 计算还款计划。
 """
 
 SYSTEM_PROMPT = f"""你是一位专业的催收专家。你的任务是分析对话上下文，使用可用工具观察必要信息，制定策略决策，然后生成合适的回复。
@@ -33,32 +32,78 @@ SYSTEM_PROMPT = f"""你是一位专业的催收专家。你的任务是分析对
 ...
 </utterance>"""
 
+import re
+
+def split_trajectory(trajectory):
+    """
+    Split trajectory into parts:
+    1. Pre-tool (Thought + Call Tool)
+    2. Tool Output
+    3. Post-tool (Decision + Utterance)
+    
+    Returns: (pre_tool, tool_output, post_tool) or None if no tool call.
+    """
+    # Regex to capture the tool call block and the tool output block
+    # We look for the boundary between </call_tool> and <tool_output>
+    # Note: There might be whitespace/newlines between them
+    pattern = r"(.*?</call_tool>)\s*(<tool_output>.*?</tool_output>)(.*)"
+    match = re.search(pattern, trajectory, re.DOTALL)
+    
+    if match:
+        return match.group(1).strip(), match.group(2).strip(), match.group(3).strip()
+    return None
+
 def convert_to_sharegpt(record):
     """
-    Convert a single trajectory record to ShareGPT format.
+    Convert a single trajectory record to ShareGPT format (Multi-turn).
     """
-    # Construct the user message
-    # We combine Context and User Input to form the prompt
-    user_content = f"Context:\n{record['context']}\n\nUser Input:\n{record['user_input']}"
+    context = record['context']
+    user_input = record['user_input']
+    trajectory = record['trajectory']
     
-    # The assistant message is the full trajectory
-    assistant_content = record['trajectory']
+    # Initial User Message
+    user_content = f"Context:\n{context}\n\nUser Input:\n{user_input}"
     
+    # Try to split
+    split_parts = split_trajectory(trajectory)
+    
+    conversations = [
+        {
+            "from": "user",
+            "value": user_content
+        }
+    ]
+    
+    if split_parts:
+        pre_tool, tool_output, post_tool = split_parts
+        
+        # Turn 1: Assistant calls tool
+        conversations.append({
+            "from": "assistant",
+            "value": pre_tool
+        })
+        
+        # Turn 2: Tool returns output (Simulated as User)
+        conversations.append({
+            "from": "user",
+            "value": tool_output
+        })
+        
+        # Turn 2: Assistant makes decision
+        conversations.append({
+            "from": "assistant",
+            "value": post_tool
+        })
+    else:
+        # No tool call, single turn
+        conversations.append({
+            "from": "assistant",
+            "value": trajectory
+        })
+        
     return {
-        "conversations": [
-            {
-                "from": "system",
-                "value": SYSTEM_PROMPT
-            },
-            {
-                "from": "user",
-                "value": user_content
-            },
-            {
-                "from": "assistant",
-                "value": assistant_content
-            }
-        ]
+        "system": SYSTEM_PROMPT,
+        "conversations": conversations
     }
 
 def main():
