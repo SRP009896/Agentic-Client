@@ -12,7 +12,7 @@ from prompts.memory_prompts import MEMORY_CONSTRUCTION_PROMPT
 
 # Configuration
 DATA_PATH = get_data_path(os.getenv("PROCESSED_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv"))
-OUTPUT_PATH = get_output_path("memory_snapshots_parquet1.jsonl")
+OUTPUT_PATH = get_output_path("memory_snapshots_parquet2.jsonl")
 MAX_SAMPLES = -1 # Limit for testing, LLM is slower
 
 class UserMemory:

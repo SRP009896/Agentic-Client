@@ -12,8 +12,8 @@ from prompts.strategy_prompts import STRATEGY_DETECTION_PROMPT, STRATEGY_EXTRACT
 
 # Configuration
 DATA_PATH = get_data_path(os.getenv("PROCESSED_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv"))
-OUTPUT_PATH = get_output_path("extracted_strategies_test.json")
-TEST_SAMPLE_SIZE = 5 # User requested a few cases for testing
+OUTPUT_PATH = get_output_path("extracted_strategies_parquet2.jsonl")
+TEST_SAMPLE_SIZE = 94048 # User requested a few cases for testing
 
 def parse_json_response(response):
     try:

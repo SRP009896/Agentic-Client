@@ -1,12 +1,12 @@
 MEMORY_CONSTRUCTION_PROMPT = """
 # Role
-你是一个专业的"记忆构建 Agent" (Memory Agent)。你的任务是根据提供的【案件元数据】和【对话上下文】，构建一个结构化的用户画像 (User Memory)。
+你是一个专业的"记忆构建 Agent" (Memory Agent)。你的任务是根据提供的【案件元数据】和【历史有效对话】，构建一个结构化的用户“画像”图谱 (User Memory)。
 
 # Input
 - **Case Metadata**:
 {metadata}
 
-- **Dialogue Context (Start)**:
+- **Dialogue Context (History,如果是空的说明历史没有发生过什么有效的对话)**:
 {context}
 
 # Task
