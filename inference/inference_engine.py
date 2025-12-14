@@ -173,8 +173,6 @@ class InferenceEngine:
                 return self.tools.lookup_profile(args.strip())
             elif name == "check_policy":
                 return self.tools.check_policy(args.strip())
-            elif name == "calculate_plan":
-                return "Plan calculation not implemented in demo."
             else:
                 return f"Error: Unknown tool {name}"
         except Exception as e:

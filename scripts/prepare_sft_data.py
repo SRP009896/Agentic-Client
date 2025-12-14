@@ -60,6 +60,12 @@ def convert_to_sharegpt(record):
     context = record['context']
     user_input = record['user_input']
     trajectory = record['trajectory']
+
+    # 临时：删除掉数据合成中的一些小问题
+    # 匹配删除 <!-- 模拟工具返回结果：核心信息 + 噪声信息 --> 的部分
+    pattern = '<!-- 模拟工具返回结果：核心信息 + 噪声信息 -->'
+    trajectory = re.sub(pattern, '', trajectory)
+    
     
     # Initial User Message
     user_content = f"Context:\n{context}\n\nUser Input:\n{user_input}"
@@ -85,7 +91,7 @@ def convert_to_sharegpt(record):
         
         # Turn 2: Tool returns output (Simulated as User)
         conversations.append({
-            "from": "user",
+            "from": "tool",
             "value": tool_output
         })
         

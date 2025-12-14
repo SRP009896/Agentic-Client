@@ -22,7 +22,7 @@ def load_data():
                         data.append(json.loads(line))
                     except json.JSONDecodeError:
                         continue
-    return data
+    return data 
 
 def format_xml(text):
     """

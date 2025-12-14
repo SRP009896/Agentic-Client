@@ -65,11 +65,7 @@ def main():
     os.makedirs(base_dir, exist_ok=True)
 
     # 2. Build Strategy DB (Global -> FAISS)
-<<<<<<< HEAD
-    strat_path = get_output_path("extracted_strategies_test.jsonl")
-=======
     strat_path = STRATEGY_PATH
->>>>>>> 25ead33fcf18c007d3f632586ca30298f17173e4
     print(f"Building Strategy Index from {strat_path}...")
     
     strategies = []
@@ -93,11 +89,7 @@ def main():
         print("No strategies found, skipping Strategy DB build.")
 
     # 3. Build Memory DB (Case-Specific -> Dict of Embeddings)
-<<<<<<< HEAD
-    mem_path = get_output_path("memory_snapshots.jsonl")
-=======
     mem_path = MEMORY_PATH
->>>>>>> 25ead33fcf18c007d3f632586ca30298f17173e4
     print(f"Building Memory DB from {mem_path}...")
     
     memory_data = {}
