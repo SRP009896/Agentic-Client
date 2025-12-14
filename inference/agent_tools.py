@@ -4,24 +4,51 @@ import pickle
 import networkx as nx
 import numpy as np
 import faiss
+import torch
 from typing import List, Dict, Any, Tuple
-from sentence_transformers import SentenceTransformer
+from transformers import AutoModel, AutoTokenizer
 
 # Configuration
-EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "Qwen3-0.6B-embedding")
+# EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "Qwen/Qwen2.5-0.5B-Instruct")
+EMBEDDING_MODEL_NAME = '/data/cf-model-gps-share/sunrp/pretrain_model/Qwen3-Embedding-0___6B/'
 
 class EmbeddingModel:
-    """Wrapper for embedding model."""
+    """Wrapper for embedding model using Transformers."""
     def __init__(self, model_name=EMBEDDING_MODEL_NAME):
         print(f"Loading Query Encoder: {model_name}...")
         try:
-            self.model = SentenceTransformer(model_name, trust_remote_code=True)
-        except:
-            print("Fallback to all-MiniLM-L6-v2")
-            self.model = SentenceTransformer('all-MiniLM-L6-v2')
+            self.tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
+            self.model = AutoModel.from_pretrained(model_name, trust_remote_code=True)
+            self.model.eval()
+            
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+            self.model.to(self.device)
+        except Exception as e:
+            print(f"Error loading model {model_name}: {e}")
+            raise e
                 
-    def encode(self, texts: List[str]) -> np.ndarray:
-        return self.model.encode(texts, normalize_embeddings=True)
+    def encode(self, texts: List[str], batch_size=32) -> np.ndarray:
+        all_embeddings = []
+        
+        for i in range(0, len(texts), batch_size):
+            batch_texts = texts[i : i + batch_size]
+            inputs = self.tokenizer(batch_texts, padding=True, truncation=True, return_tensors="pt", max_length=512)
+            inputs = {k: v.to(self.device) for k, v in inputs.items()}
+            
+            with torch.no_grad():
+                outputs = self.model(**inputs)
+                last_hidden_state = outputs.last_hidden_state
+                attention_mask = inputs['attention_mask']
+                
+                input_mask_expanded = attention_mask.unsqueeze(-1).expand(last_hidden_state.size()).float()
+                sum_embeddings = torch.sum(last_hidden_state * input_mask_expanded, 1)
+                sum_mask = torch.clamp(input_mask_expanded.sum(1), min=1e-9)
+                embeddings = sum_embeddings / sum_mask
+                
+                embeddings = torch.nn.functional.normalize(embeddings, p=2, dim=1)
+                all_embeddings.append(embeddings.cpu().numpy())
+                
+        return np.vstack(all_embeddings)
 
 class PersonalKnowledgeGraph:
     """

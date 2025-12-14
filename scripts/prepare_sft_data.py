@@ -12,7 +12,6 @@ TOOL_DEFINITIONS = """
 Available Tools:
 1. lookup_profile(query: str): 检索用户的个人知识图谱 (PKG)。支持查询静态属性、行为模式及历史交互事件。
 2. check_policy(query: str): 查询催收策略。输入应为描述当前情况和需求的自然语言句子 (e.g. "用户失业，寻求共情施压话术")。该查询通常在复杂情况或中高冲突场景、高风险场景下触发使用。
-3. calculate_plan(principal: float, months: int): 计算还款计划。
 """
 
 SYSTEM_PROMPT = f"""你是一位专业的催收专家。你的任务是分析对话上下文，使用可用工具观察必要信息，制定策略决策，然后生成合适的回复。
@@ -61,6 +60,14 @@ def convert_to_sharegpt(record):
     context = record['context']
     user_input = record['user_input']
     trajectory = record['trajectory']
+
+    # 临时：删除掉数据合成中的一些小问题
+    # 匹配删除 <!-- 模拟工具返回结果：核心信息 + 噪声信息 --> 的部分
+    pattern = '<!-- 模拟工具返回结果：核心信息 + 噪声信息 -->'
+    trajectory = trajectory.replace(pattern, '')
+    
+    if pattern in trajectory:
+        pass
     
     # Initial User Message
     user_content = f"Context:\n{context}\n\nUser Input:\n{user_input}"
@@ -86,7 +93,7 @@ def convert_to_sharegpt(record):
         
         # Turn 2: Tool returns output (Simulated as User)
         conversations.append({
-            "from": "user",
+            "from": "tool",
             "value": tool_output
         })
         
@@ -131,7 +138,7 @@ def main():
     with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
         json.dump(sft_data, f, ensure_ascii=False, indent=2)
             
-    print("Done! This file is ready for LLaMA-Factory training.")
+    print("Done! This file is ready for SWIFT training.")
 
 if __name__ == "__main__":
     main()
