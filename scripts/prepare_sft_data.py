@@ -64,8 +64,15 @@ def convert_to_sharegpt(record):
     # 临时：删除掉数据合成中的一些小问题
     # 匹配删除 <!-- 模拟工具返回结果：核心信息 + 噪声信息 --> 的部分
     pattern = '<!-- 模拟工具返回结果：核心信息 + 噪声信息 -->'
+<<<<<<< HEAD
     trajectory = re.sub(pattern, '', trajectory)
     
+=======
+    trajectory = trajectory.replace(pattern, '')
+    
+    if pattern in trajectory:
+        pass
+>>>>>>> acbea8890c403492f8dec0826155d4af2378ec30
     
     # Initial User Message
     user_content = f"Context:\n{context}\n\nUser Input:\n{user_input}"
@@ -136,7 +143,7 @@ def main():
     with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
         json.dump(sft_data, f, ensure_ascii=False, indent=2)
             
-    print("Done! This file is ready for LLaMA-Factory training.")
+    print("Done! This file is ready for SWIFT training.")
 
 if __name__ == "__main__":
     main()
