@@ -5,13 +5,14 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from utils import get_output_path
 
 # Configuration
-INPUT_PATH = get_output_path("generated_trajectories.jsonl")
+# Updated: read from rollout pipeline output (judged trajectories)
+INPUT_PATH = get_output_path("rollout_judged.jsonl")
 OUTPUT_PATH = get_output_path("sft_train_data.json")
 
 TOOL_DEFINITIONS = """
 Available Tools:
-1. lookup_profile(query: str): 检索用户的个人知识图谱 (PKG)。支持查询静态属性、行为模式及历史交互事件。
-2. check_policy(query: str): 查询催收策略。输入应为描述当前情况和需求的自然语言句子 (e.g. "用户失业，寻求共情施压话术")。该查询通常在复杂情况或中高冲突场景、高风险场景下触发使用。
+1. lookup_profile(query: str): 检索用户的个人知识图谱 (Factual Memory)。涵盖用户的静态属性（姓名、欠款金额、逾期天数、风险等级）、行为特征（施压耐受度、谈判风格）和历史事件（过去的承诺、违约记录等）。
+2. check_policy(query: str): 检索催收策略库 (Experiential Memory)。输入应为描述当前情况和需求的自然语言句子 (e.g. "用户失业且拒绝还款，寻求施压策略")。返回匹配的 SOP 条目，包含策略名称、执行动作和话术模板。
 """
 
 SYSTEM_PROMPT = f"""你是一位专业的催收专家。你的任务是分析对话上下文，使用可用工具观察必要信息，制定策略决策，然后生成合适的回复。
@@ -61,18 +62,6 @@ def convert_to_sharegpt(record):
     user_input = record['user_input']
     trajectory = record['trajectory']
 
-    # 临时：删除掉数据合成中的一些小问题
-    # 匹配删除 <!-- 模拟工具返回结果：核心信息 + 噪声信息 --> 的部分
-    pattern = '<!-- 模拟工具返回结果：核心信息 + 噪声信息 -->'
-<<<<<<< HEAD
-    trajectory = re.sub(pattern, '', trajectory)
-    
-=======
-    trajectory = trajectory.replace(pattern, '')
-    
-    if pattern in trajectory:
-        pass
->>>>>>> acbea8890c403492f8dec0826155d4af2378ec30
     
     # Initial User Message
     user_content = f"Context:\n{context}\n\nUser Input:\n{user_input}"
