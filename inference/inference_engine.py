@@ -12,10 +12,6 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from inference.agent_tools import AgentTools
 from scripts.prepare_sft_data import SYSTEM_PROMPT  # Import the exact system prompt used in training
 
-<<<<<<< HEAD
-=======
-
->>>>>>> acbea8890c403492f8dec0826155d4af2378ec30
 class StopOnToken(StoppingCriteria):
     def __init__(self, stop_token_ids: List[int]):
         self.stop_token_ids = stop_token_ids

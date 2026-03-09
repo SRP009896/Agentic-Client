@@ -12,13 +12,8 @@ from scripts.prepare_sft_data import SYSTEM_PROMPT
 
 # Load Env
 load_dotenv()
-<<<<<<< HEAD
-MODEL_PATH = os.getenv("SFT_MODEL_PATH", "output/v0-20251207-225342/checkpoint-1999")
-BASE_MODEL_PATH = os.getenv("BASE_MODEL_PATH", "")
-=======
 MODEL_PATH = os.getenv("SFT_MODEL_PATH", "output/v2-20251209-112535/checkpoint-1500")
 BASE_MODEL_PATH = os.getenv("BASE_MODEL_PATH", "/data/cf-model-gps-share/sunrp/pretrain_model/Qwen2.5-7B-Instruct/")
->>>>>>> acbea8890c403492f8dec0826155d4af2378ec30
 
 def main():
     print("Initializing Inference Engine...")
@@ -27,13 +22,8 @@ def main():
     
     # 1. Setup Context
     # Example: A user asking about debt details, triggering a profile lookup or policy check.
-<<<<<<< HEAD
-    case_no = "C12345" # Dummy case
-    record_no = "R001"
-=======
     case_no = "CN2503100002012125273759031" # Dummy case
     record_no = "04347441391824607604"
->>>>>>> acbea8890c403492f8dec0826155d4af2378ec30
     
     # Load memory for this case (if available, otherwise empty)
     engine.tools.load_case_memory(case_no, record_no)
