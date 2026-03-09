@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>PETA System Architecture</title>
+    <style>
+        /* 
+         * 学术论文插图风格 (Academic Paper Figure Style)
+         * 特点：高对比度、黑白灰为主、线条清晰、无阴影、字体规范
+         */
+        :root {
+            --border-color: #000000;
+            --bg-color: #ffffff;
+            --box-bg: #ffffff;
+            --text-main: #000000;
+            --text-sub: #333333;
+            --accent-blue: #2c3e50; /* 深蓝灰色，适合黑白打印 */
+            --line-width: 1.5px;
+        }
+        body {
+            font-family: "SimSun", "Songti SC", "Times New Roman", serif; /* 宋体/衬线体，符合中文论文规范 */
+            background-color: #f0f0f0; /* 仅用于区分画布 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .figure-container {
+            background-color: white;
+            width: 1000px;
+            /* height: 600px;  自适应高度 */
+            padding: 40px;
+            box-sizing: border-box;
+            /* 模拟一张白纸 */
+            box-shadow: 0 0 20px rgba(0,0,0,0.1); 
+        }
+        h2 {
+            text-align: center;
+            font-family: "SimHei", "Heiti SC", sans-serif; /* 标题用黑体 */
+            font-size: 18pt;
+            margin-bottom: 30px;
+            border-bottom: 2px solid black;
+            padding-bottom: 10px;
+            display: none; /* 论文插图通常不需要图内标题，由Caption说明 */
+        }
+        /* 布局容器 */
+        .diagram-layout {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 40px;
+            position: relative;
+        }
+        /* 通用模块框样式 */
+        .module-box {
+            border: var(--line-width) solid var(--border-color);
+            background-color: var(--box-bg);
+            padding: 15px;
+            position: relative;
+        }
+        .module-title {
+            font-family: "SimHei", "Heiti SC", sans-serif;
+            font-weight: bold;
+            font-size: 14pt;
+            text-align: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 8px;
+            background-color: #f9f9f9; /* 轻微灰底区分标题 */
+        }
+        /* 列布局 */
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex: 1;
+        }
+        /* 数据项列表 */
+        .data-item {
+            border: 1px solid #666;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            font-size: 11pt;
+            background: white;
+            display: flex;
+            align-items: center;
+        }
+        .data-item::before {
+            content: "📄";
+            margin-right: 8px;
+            font-size: 10pt;
+            filter: grayscale(100%); /* 确保图标不突兀 */
+        }
+        /* 核心处理层 */
+        .process-group {
+            border: 2px dashed #666; /* 虚线框表示逻辑分组 */
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            background-color: #fafafa;
+        }
+        .agent-box {
+            border: 2px solid black;
+            padding: 15px;
+            background: white;
+            text-align: center;
+        }
+        .agent-title {
+            font-weight: bold;
+            font-size: 13pt;
+            margin-bottom: 5px;
+        }
+        .agent-desc {
+            font-size: 10pt;
+            color: #444;
+            font-style: italic;
+        }
+        /* 箭头连接 */
+        .arrow-down {
+            text-align: center;
+            font-size: 24px;
+            line-height: 1;
+            color: #333;
+        }
+        .arrow-right-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .arrow-right {
+            width: 30px;
+            height: 2px;
+            background-color: black;
+            position: relative;
+        }
+        .arrow-right::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -4px;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+            border-left: 8px solid black;
+        }
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            border: 1px solid #333;
+            font-size: 9pt;
+            padding: 2px 6px;
+            margin-top: 5px;
+            border-radius: 2px;
+        }
+        /* 底部说明 */
+        .figure-caption {
+            text-align: center;
+            margin-top: 20px;
+            font-family: "SimHei", "Heiti SC", sans-serif;
+            font-size: 12pt;
+        }
+    </style>
+</head>
+<body>
+<div class="figure-container">
+    <div class="diagram-layout">
+        <!-- 1. 输入层 -->
+        <div class="column" style="flex: 0.8;">
+            <div class="module-box">
+                <div class="module-title">输入数据 (Input)</div>
+                <div class="data-item">产品信息 (Product Info)</div>
+                <div class="data-item">历史文案 (Historical Data)</div>
+                <div class="data-item">效果数据 (Performance CSV)</div>
+            </div>
+            <div class="module-box" style="margin-top: auto;">
+                <div class="module-title">知识库 (Knowledge Base)</div>
+                <div class="data-item">合规细则 (Compliance Rules)</div>
+                <div class="data-item">敏感词库 (Sensitive Words)</div>
+            </div>
+        </div>
+        <!-- 连接箭头 -->
+        <div class="arrow-right-container">
+            <div class="arrow-right"></div>
+        </div>
+        <!-- 2. 核心处理层 -->
+        <div class="column" style="flex: 1.2;">
+            <div class="process-group">
+                <div style="position: absolute; top: -12px; left: 20px; background: #fafafa; padding: 0 10px; font-weight: bold; font-family: SimHei;">多智能体协作系统 (Multi-Agent System)</div>
+                <!-- Agent 1 -->
+                <div class="agent-box">
+                    <div class="agent-title">文案生成智能体 (Writer Agent)</div>
+                    <div class="agent-desc">策略：50% 利用 / 50% 探索</div>
+                    <div style="margin-top: 8px; font-size: 10pt; text-align: left; padding-left: 10px;">
+                        • 读取并分析数据<br>
+                        • 提取高转化特征<br>
+                        • 生成初稿 (Draft Generation)
+                    </div>
+                </div>
+                <!-- 向下箭头 -->
+                <div class="arrow-down">↓</div>
+                <!-- Agent 2 -->
+                <div class="agent-box">
+                    <div class="agent-title">合规审计智能体 (Auditor Agent)</div>
+                    <div class="agent-desc">机制：一票否决 (Veto Power)</div>
+                    <div style="margin-top: 8px; font-size: 10pt; text-align: left; padding-left: 10px;">
+                        • 敏感词扫描 (Sensitive Check)<br>
+                        • 红线规则 (Red Lines)<br>
+                        • 格式校验 (Format Validation)
+                    </div>
+                    <div style="margin-top: 5px;">
+                        <span class="tag">反馈循环 (Feedback Loop)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 连接箭头 -->
+        <div class="arrow-right-container">
+            <div class="arrow-right"></div>
+        </div>
+        <!-- 3. 输出层 -->
+        <div class="column" style="flex: 0.8;">
+            <div class="module-box" style="height: 100%;">
+                <div class="module-title">交付物 (Deliverables)</div>
+                <div style="display: flex; flex-direction: column; justify-content: center; height: 80%; gap: 15px;">
+                    <div class="data-item" style="justify-content: center; border: 2px solid black; font-weight: bold;">
+                        最终文案 CSV
+                    </div>
+                    <div class="data-item" style="justify-content: center;">
+                        审计报告 (Report)
+                    </div>
+                    <div class="data-item" style="justify-content: center;">
+                        归档日志 (Logs)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="figure-caption">
+        图 1. PETA 智能广告文案生成系统架构图
+    </div>
+</div>
+</body>
+</html>

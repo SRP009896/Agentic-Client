@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Post-Loan Agent Construction Architecture</title>
+    <style>
+        /* 学术论文黑白高对比度插图风格 */
+        :root {
+            --border-color: #000000;
+            --box-bg: #ffffff;
+            --line-width: 1.5px;
+        }
+
+        body {
+            font-family: "SimSun", "Songti SC", "Times New Roman", serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .figure-container {
+            background-color: white;
+            width: 1100px;
+            padding: 40px;
+            box-sizing: border-box;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .diagram-layout {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 40px;
+            position: relative;
+        }
+
+        .module-box {
+            border: var(--line-width) solid var(--border-color);
+            background-color: var(--box-bg);
+            padding: 15px;
+            position: relative;
+        }
+
+        .module-title {
+            font-family: "SimHei", "Heiti SC", sans-serif;
+            font-weight: bold;
+            font-size: 14pt;
+            text-align: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 8px;
+            background-color: #f9f9f9;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .data-item {
+            border: 1px solid #666;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            font-size: 11pt;
+            background: white;
+            display: flex;
+            align-items: center;
+        }
+
+        .data-item::before {
+            content: "📄";
+            margin-right: 8px;
+            font-size: 10pt;
+            filter: grayscale(100%);
+        }
+
+        .data-item.db::before {
+            content: "🗄️";
+        }
+
+        .data-item.data::before {
+            content: "📊";
+        }
+
+        .process-group {
+            border: 2px dashed #666;
+            padding: 20px 20px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background-color: #fafafa;
+            position: relative;
+        }
+
+        .process-title {
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: #fafafa;
+            padding: 0 10px;
+            font-weight: bold;
+            font-family: 'SimHei', sans-serif;
+            font-size: 12pt;
+        }
+
+        .agent-box {
+            border: 2px solid black;
+            padding: 15px;
+            background: white;
+            text-align: center;
+        }
+
+        .agent-title {
+            font-weight: bold;
+            font-size: 13pt;
+            margin-bottom: 5px;
+        }
+
+        .agent-desc {
+            font-size: 10pt;
+            color: #444;
+            font-style: italic;
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 24px;
+            line-height: 1;
+            color: #333;
+        }
+
+        .arrow-right-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .arrow-right {
+            width: 30px;
+            height: 2px;
+            background-color: black;
+            position: relative;
+        }
+
+        .arrow-right::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -4px;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+            border-left: 8px solid black;
+        }
+
+        .tag {
+            display: inline-block;
+            border: 1px solid #333;
+            font-size: 9pt;
+            padding: 2px 6px;
+            margin-top: 5px;
+            border-radius: 2px;
+            background: #f0f0f0;
+        }
+
+        .figure-caption {
+            text-align: center;
+            margin-top: 30px;
+            font-family: "SimHei", "Heiti SC", sans-serif;
+            font-size: 12pt;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="figure-container">
+        <div class="diagram-layout">
+
+            <!-- 1. 数据与记忆基建层 -->
+            <div class="column" style="flex: 0.9;">
+                <div class="module-box" style="height: 100%;">
+                    <div class="module-title">双轨记忆源 (Memory Base)</div>
+                    <div class="data-item data"
+                        style="margin-top: 10px; justify-content: center; font-weight: bold; background: #e8e8e8;">
+                        长文本原始对话数据 <br /> (Raw Dialogues)
+                    </div>
+
+                    <div class="arrow-down" style="font-size: 18px; color: #888; margin: 10px 0;">↓ 双轨信息抽取</div>
+
+                    <div style="display: flex; flex-direction: column; gap: 15px;">
+                        <div class="data-item db" style="flex-direction: column; align-items: flex-start;">
+                            <strong>1. 事实记忆 (Factual Memory)</strong>
+                            <div style="font-size: 9pt; color: #555; margin-top: 5px;">
+                                • 实体要素与交互历史<br />
+                                • 个人知识图谱 (PKG)
+                            </div>
+                        </div>
+                        <div class="data-item db" style="flex-direction: column; align-items: flex-start;">
+                            <strong>2. 经验记忆 (Experiential Memory)</strong>
+                            <div style="font-size: 9pt; color: #555; margin-top: 5px;">
+                                • 高光策略与施压话术<br />
+                                • 催收策略库 (SOPs)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 连接箭头 -->
+            <div class="arrow-right-container">
+                <div class="arrow-right"></div>
+            </div>
+
+            <!-- 2. 轨迹生成层 -->
+            <div class="column" style="flex: 1.2;">
+                <div class="process-group" style="height: 100%; box-sizing: border-box;">
+                    <div class="process-title">轨迹合成引擎 (Trajectory Synthesis)</div>
+
+                    <div class="agent-box" style="margin-top: 10px;">
+                        <div class="agent-title">教师模型 (Teacher LLM)</div>
+                        <div class="agent-desc">e.g., DeepSeek-V3</div>
+                        <div style="margin-top: 8px; font-size: 10pt; text-align: left; padding-left: 10px;">
+                            • 载入对话上下文与用户意图<br />
+                            • 基于温度采样生成多样性思考
+                        </div>
+                    </div>
+
+                    <div class="arrow-down">↓</div>
+
+                    <div class="agent-box">
+                        <div class="agent-title">真实全量推演 (Real Rollout)</div>
+                        <div class="agent-desc">机制：N次并行采样 (High-Temperature)</div>
+                        <div style="margin-top: 8px; font-size: 10pt; text-align: left; padding-left: 10px;">
+                            • 根据需要主动调用外部查询工具<br />
+                            • 面对空检索自适应降级兜底<br />
+                            • 输出完整的微调流 (Traj Flow)
+                        </div>
+                        <div
+                            style="margin-top: 8px; display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+                            <span class="tag">Direct Path</span>
+                            <span class="tag">Tool-Use Path</span>
+                            <span class="tag">Fallback Path</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 连接箭头 -->
+            <div class="arrow-right-container">
+                <div class="arrow-right"></div>
+            </div>
+
+            <!-- 3. 对齐训练层 -->
+            <div class="column" style="flex: 1.1;">
+                <div class="process-group" style="height: 100%; box-sizing: border-box; background-color: #f5f5f5;">
+                    <div class="process-title">对齐与训练 (Alignment & Training)</div>
+
+                    <div class="agent-box" style="border-style: double;">
+                        <div class="agent-title">四维评分法官 (Rubric Judge)</div>
+                        <div class="agent-desc">基于四大维度严格过滤</div>
+                        <div
+                            style="margin-top: 8px; font-size: 10pt; text-align: left; padding-left: 10px; line-height: 1.4;">
+                            1. 工具逻辑 (Tool Rationality)<br />
+                            2. 信息利用 (Info Utilization)<br />
+                            3. 思考连贯 (Thought Coherence)<br />
+                            4. 话术对齐 (Utterance Alignment)
+                        </div>
+                    </div>
+
+                    <div class="arrow-down">↓</div>
+
+                    <div class="agent-box" style="background-color: #e0e0e0;">
+                        <div class="agent-title" style="font-size: 12pt;">高质量训练集 (SFT Data)</div>
+                        <div class="agent-desc">avg_score ≥ Threshold</div>
+                    </div>
+
+                    <div class="arrow-down">↓</div>
+
+                    <div class="agent-box" style="border: 2px solid black;">
+                        <div class="agent-title">Agent SFT 监督微调</div>
+                        <div class="agent-desc">注：未来接入 RL / GRPO 强化学习</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="figure-caption">
+            图 1. 贷后催收 Agent——数据构建与对齐架构图 (Agent Construction Offline Pipeline)
+        </div>
+    </div>
+</body>
+
+</html>

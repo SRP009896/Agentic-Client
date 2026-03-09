@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Post-Loan Agent Online Inference</title>
+    <style>
+        /* 学术论文黑白高对比度插图风格 */
+        :root {
+            --border-color: #000000;
+            --box-bg: #ffffff;
+            --line-width: 1.5px;
+        }
+
+        body {
+            font-family: "SimSun", "Songti SC", "Times New Roman", serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .figure-container {
+            background-color: white;
+            width: 1100px;
+            padding: 40px;
+            box-sizing: border-box;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .diagram-layout {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 40px;
+            position: relative;
+        }
+
+        .module-box {
+            border: var(--line-width) solid var(--border-color);
+            background-color: var(--box-bg);
+            padding: 15px;
+            position: relative;
+        }
+
+        .module-title {
+            font-family: "SimHei", "Heiti SC", sans-serif;
+            font-weight: bold;
+            font-size: 14pt;
+            text-align: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 8px;
+            background-color: #f9f9f9;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .data-item {
+            border: 1px solid #666;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            font-size: 11pt;
+            background: white;
+            display: flex;
+            align-items: center;
+        }
+
+        .data-item::before {
+            content: "📄";
+            margin-right: 8px;
+            font-size: 10pt;
+            filter: grayscale(100%);
+        }
+
+        .data-item.db::before {
+            content: "🗄️";
+        }
+
+        .data-item.input::before {
+            content: "💬";
+        }
+
+        .data-item.output::before {
+            content: "✨";
+        }
+
+        .process-group {
+            border: 2px dashed #666;
+            padding: 20px 20px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background-color: #fafafa;
+            position: relative;
+        }
+
+        .process-title {
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: #fafafa;
+            padding: 0 10px;
+            font-weight: bold;
+            font-family: 'SimHei', sans-serif;
+            font-size: 12pt;
+        }
+
+        .agent-box {
+            border: 2px solid black;
+            padding: 15px;
+            background: white;
+            text-align: center;
+        }
+
+        .agent-title {
+            font-weight: bold;
+            font-size: 13pt;
+            margin-bottom: 5px;
+        }
+
+        .agent-desc {
+            font-size: 10pt;
+            color: #444;
+            font-style: italic;
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 24px;
+            line-height: 1;
+            color: #333;
+        }
+
+        .arrow-right-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .arrow-right {
+            width: 30px;
+            height: 2px;
+            background-color: black;
+            position: relative;
+            text-align: center;
+        }
+
+        .arrow-right::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -4px;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+            border-left: 8px solid black;
+        }
+
+        .tag {
+            display: inline-block;
+            border: 1px solid #333;
+            font-size: 9pt;
+            padding: 2px 6px;
+            margin-top: 5px;
+            border-radius: 2px;
+            background: #f0f0f0;
+        }
+
+        .figure-caption {
+            text-align: center;
+            margin-top: 30px;
+            font-family: "SimHei", "Heiti SC", sans-serif;
+            font-size: 12pt;
+        }
+
+        /* 双向箭头容器 */
+        .bidirect-arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10px;
+            font-size: 10pt;
+            text-align: center;
+            color: #444;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="figure-container">
+        <div class="diagram-layout">
+
+            <!-- 1. Agent Core (隐式思考层) -->
+            <div class="column" style="flex: 1.1;">
+                <div class="module-box" style="margin-bottom: 0; border: 2px solid #333; background: #e8e8e8;">
+                    <div class="data-item input" style="justify-content: center; font-weight: bold; margin: 0;">
+                        用户本轮意图 (User Utterance)
+                    </div>
+                </div>
+
+                <div class="arrow-down" style="margin: -10px 0;">↓</div>
+
+                <div class="process-group" style="flex: 1; box-sizing: border-box;">
+                    <div class="process-title">智能体核心决策 (Agent Core)</div>
+
+                    <div class="agent-box">
+                        <div class="agent-title">隐式思考期 (Observation Phase)</div>
+                        <div class="agent-desc">内部思维链：&lt;thought&gt;</div>
+                        <div style="margin-top: 8px; font-size: 10pt; text-align: left; padding-left: 10px;">
+                            • 分析用户情绪与诉求<br />
+                            • 判断是否需要外部知识辅助
+                        </div>
+                    </div>
+
+                    <div class="arrow-down">↓</div>
+
+                    <div class="agent-box" style="border-style: dashed;">
+                        <div class="agent-title">路由门控 (Tool-use Gate)</div>
+                        <div
+                            style="margin-top: 8px; font-size: 10pt; display: flex; flex-direction: column; gap: 8px; text-align: left; padding-left: 10px;">
+                            <div>👉 <strong>Direct:</strong> 自身知识足以应对，直接生成</div>
+                            <div>👉 <strong>Tool-use:</strong> 需动态信息，触发检索接口</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 交互与外部知识的横向桥梁 -->
+            <div class="bidirect-arrow">
+                <div>调用接口</div>
+                <div class="arrow-right-container" style="margin: 5px 0;">
+                    <div class="arrow-right" style="width: 50px;"></div>
+                </div>
+                <div style="margin-top: 5px; font-size: 9pt;">返回结果<br />(含空缺)</div>
+            </div>
+
+            <!-- 2. 外挂知识 & 决断输出层 (合并展示) -->
+            <div class="column" style="flex: 1.2;">
+
+                <!-- RAG 知识库 -->
+                <div class="module-box" style="background-color: #fcfcfc;">
+                    <div class="module-title">动态检索网络 (Dual-Track RAG)</div>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="data-item db"
+                            style="flex: 1; flex-direction: column; align-items: flex-start; background: #fff;">
+                            <strong>1. Lookup Profile</strong>
+                            <div style="font-size: 9pt; color: #555; margin-top: 5px;">查询实时的财务状态、画像标签</div>
+                        </div>
+                        <div class="data-item db"
+                            style="flex: 1; flex-direction: column; align-items: flex-start; background: #fff;">
+                            <strong>2. Check Policy</strong>
+                            <div style="font-size: 9pt; color: #555; margin-top: 5px;">针对特定拒绝理由查询 SOP</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-down" style="font-size: 18px; color: #888;">↓ 合并上下文</div>
+
+                <!-- 决策输出 -->
+                <div class="process-group" style="flex: 1; box-sizing: border-box; background-color: #f5f5f5;">
+                    <div class="process-title">决断与行动 (Decision & Action)</div>
+
+                    <div class="agent-box" style="border: 2px solid black;">
+                        <div class="agent-title">决策整合区 (Decision Phase)</div>
+                        <div class="agent-desc">核心推断：&lt;decision&gt;</div>
+                        <div style="margin-top: 8px; font-size: 10pt; text-align: left; padding-left: 10px;">
+                            • 解析工具返回的有效载荷<br />
+                            • <strong>兜底机制 (Fallback)：</strong>若工具无返回值，使用内化常规知识补救<br />
+                            • 定调下一步催收方向 (Intent, Strategy)
+                        </div>
+                    </div>
+
+                    <div class="arrow-down">↓</div>
+
+                    <div class="data-item output"
+                        style="border: 2px solid black; justify-content: center; font-weight: bold; padding: 12px; margin: 0; font-size: 12pt;">
+                        增强的话术生成 (Enhanced Utterance)
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="figure-caption">
+            图 2. 贷后催收 Agent——线上实盘交互推理机制图 (Online Inference & Deployment)
+        </div>
+    </div>
+</body>
+
+</html>

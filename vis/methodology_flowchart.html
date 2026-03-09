@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post-Loan Agent Methodology Overview</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            /* Academic Blue/White Palette */
+            --bg-color: #f8fbff;
+            --container-bg: #ffffff;
+            --primary-blue: #1565C0;
+            --secondary-blue: #1976D2;
+            --light-blue: #E3F2FD;
+            --lighter-blue: #F0F7FF;
+            --accent-blue: #0D47A1;
+            --text-main: #2c3e50;
+            --text-light: #546e7a;
+            --border-color: #bbdefb;
+            --shadow-subtle: 0 4px 12px rgba(21, 101, 192, 0.08);
+            --shadow-hover: 0 8px 24px rgba(21, 101, 192, 0.15);
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, "Microsoft YaHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: var(--primary-blue);
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .header p {
+            color: var(--text-light);
+            font-size: 16px;
+            margin-top: 0;
+        }
+
+        .diagram-container {
+            background-color: var(--container-bg);
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: var(--shadow-subtle);
+            border: 1px solid var(--border-color);
+            width: 90%;
+            max-width: 1200px;
+            transition: box-shadow 0.3s ease;
+            overflow-x: auto;
+        }
+
+        .diagram-container:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* Mermaid UI tuning via CSS overrides for clean look */
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        button {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-family: inherit;
+        }
+
+        button:hover {
+            background-color: var(--accent-blue);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>Methodology Overview: Agentic SFT & Deployment</h1>
+        <p>贷后催收 Agent 训练与部署架构参考</p>
+    </div>
+
+    <div class="diagram-container">
+        <!-- Mermaid diagram definition -->
+        <pre class="mermaid">
+        flowchart TB
+            classDef default fill:#ffffff,stroke:#bbdefb,stroke-width:1.5px,color:#2c3e50,font-family:Microsoft YaHei
+            
+            %% Theme Configuration for the Diagram
+            %% Using deep blue for strong accents, light blue for backgrounds
+            classDef section fill:#F0F7FF,stroke:#1976D2,stroke-width:2px,stroke-dasharray: 5 5
+            classDef module fill:#ffffff,stroke:#1565C0,stroke-width:2px,color:#1565C0,font-weight:bold
+            classDef process fill:#e3f2fd,stroke:#1976D2,stroke-width:1.5px,color:#0D47A1
+            classDef memory fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px,color:#1a237e
+            classDef critical fill:#dcedc8,stroke:#33691e,stroke-width:2px,color:#1b5e20
+            classDef fallback fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#e65100
+
+            %% ===========================
+            %% Part 1: Agent Construction (Offline Pipeline)
+            %% ===========================
+            subgraph Construction ["Agent Construction (Offline Pipeline / 数据合成与对齐)"]
+                direction LR
+                
+                %% Data Foundational Layer
+                subgraph MemorySource ["双轨记忆构建 (Memory Extraction)"]
+                    direction TB
+                    RawData("原始对话数据<br/>Raw Dialogues")
+                    RawData -->|提取实体/关系| PKG[("Factual Memory<br/>Personal Knowledge Graph")]:::memory
+                    RawData -->|提取高光策略| SOP[("Experiential Memory<br/>Strategy Knowledge Base")]:::memory
+                end
+
+                %% Trajectory Synthesis
+                subgraph Synthesis ["轨迹合成引擎 (Trajectory Synthesis)"]
+                    direction TB
+                    Teacher["Teacher LLM<br/>e.g., DeepSeek-V3"]:::module
+                    RealRollout("真实检索与高温采样<br/>Real Rollout + High-Temp Sampling"):::process
+                    
+                    Teacher --> RealRollout
+                    RealRollout -->|N次采样| Trajectories["多路径候选轨迹<br/>Direct / Tool-Use / Fallback"]
+                end
+
+                %% Alignment & Training
+                subgraph Alignment ["数据清洗与模型微调 (Alignment & Training)"]
+                    direction TB
+                    Judge{"Rubric-based Judge<br/>四维评分过滤"}:::module
+                    SFTData("SFT 训练集<br/>ShareGPT Format")
+                    RLPhase(("RL / GRPO<br/>对齐训练")):::critical
+                    
+                    Judge -->|avg_score ≥ Threshold| SFTData
+                    SFTData --> ModelTraining["Agent SFT 训练"]:::process
+                    ModelTraining --> RLPhase
+                end
+
+                MemorySource --> Synthesis
+                Synthesis --> Alignment
+            end
+            
+            %% ===========================
+            %% Part 2: Online Inference (Deployment)
+            %% ===========================
+            subgraph Inference ["Online Inference (Deployment / 线上实盘多轮交互)"]
+                direction TB
+                
+                Trigger(("User Utterance<br/>用户意图输入"))
+                
+                Observation("隐式思考模式<br/>Observation Phase Thought"):::process
+                
+                DecisionGate{"自主决策<br/>(Tool-use vs Direct)?"}:::module
+                
+                subgraph RAG ["双轨检索检索 (Dual-Track Retrieval)"]
+                    direction LR
+                    FactRetrieval("Lookup Profile<br/>查询事实/画像")
+                    ExpRetrieval("Check Policy<br/>查询策略/话术")
+                end
+                
+                DecisionLogic("决策与推理<br/>Decision Phase"):::process
+                FallbackLogic("自适应知识兜底<br/>Fallback to Internal Knowledge"):::fallback
+                
+                Action(["增强生成<br/>Enhanced Utterance / Action"]):::critical
+
+                Trigger --> Observation
+                Observation --> DecisionGate
+                
+                DecisionGate -->|无需工具| DecisionLogic
+                DecisionGate -->|查询事实| FactRetrieval
+                DecisionGate -->|查询策略| ExpRetrieval
+                
+                FactRetrieval -->|Tool Output| DecisionLogic
+                ExpRetrieval -->|Tool Output| DecisionLogic
+                
+                FactRetrieval -.->|检索为空/不相关| FallbackLogic
+                ExpRetrieval -.->|检索为空/不相关| FallbackLogic
+                FallbackLogic --> DecisionLogic
+                
+                DecisionLogic --> Action
+                
+                %% Loop visualization
+                Action -.->|Turn N+1| Trigger
+            end
+
+            %% Links between the two sections
+            PKG -.->|提供向量索引| FactRetrieval
+            SOP -.->|提供向量索引| ExpRetrieval
+            ModelTraining -.->|部署权重| Observation
+            
+            %% Styling Overrides
+            class Construction,Inference section
+        </pre>
+    </div>
+
+    <div class="controls">
+        <!-- A button user can click to prompt browser's print to PDF / save as image -->
+        <button onclick="window.print()">Export / Print to PDF</button>
+        <button onclick="alert('提示：你可以使用浏览器的截图工具（Edge自带网页捕获，Chrome可用扩展）截取高质量的PNG图片放入论文中。')">How to Export Image</button>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'base',
+            themeVariables: {
+                primaryColor: '#ffffff',
+                primaryTextColor: '#2c3e50',
+                primaryBorderColor: '#bbdefb',
+                lineColor: '#1976D2',
+                secondaryColor: '#E3F2FD',
+                tertiaryColor: '#f1f8ff',
+                fontFamily: 'Helvetica Neue, Arial, Microsoft YaHei, sans-serif'
+            },
+            flowchart: {
+                curve: 'basis', /* Smooth curving lines */
+                useMaxWidth: true,
+                padding: 20
+            }
+        });
+    </script>
+</body>
+
+</html>
