@@ -11,3 +11,6 @@ __pycache__
 output/
 
 CLAUDE.md
+
+# environment
+.venv

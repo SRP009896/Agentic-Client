@@ -12,7 +12,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from utils import get_output_path
 
 # Config
-MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "Qwen/Qwen2.5-0.5B-Instruct") # Default fallback if env not set
+MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "/data/cf-model-gps-share/sunrp/pretrain_model/Qwen3-Embedding-0___6B/") # Default fallback if env not set
 MEMORY_PATH = get_output_path("memory_snapshots_parquet1.jsonl")
 STRATEGY_PATH = get_output_path("extracted_strategies_parquet1.jsonl")
 
