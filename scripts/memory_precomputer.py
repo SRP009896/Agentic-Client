@@ -13,49 +13,59 @@ from prompts.memory_prompts import MEMORY_CONSTRUCTION_PROMPT
 # Configuration
 DATA_PATH = get_data_path(os.getenv("PROCESSED_DATA_PATH", "postloandialogueseriesmodeling/dataset/src_data.csv"))
 OUTPUT_PATH = get_output_path("memory_snapshots_parquet2.jsonl")
-MAX_SAMPLES = -1 # Limit for testing, LLM is slower
+MAX_SAMPLES = int(os.getenv("MAX_SAMPLES", -1)) # Limit for testing, LLM is slower
 
 class UserMemory:
-    def __init__(self, row_data, dialogue_text):
+    def __init__(self, row_data, previous_memory, current_dialogue):
         self.raw_data = row_data
-        self.dialogue_text = dialogue_text
+        self.previous_memory = previous_memory
+        self.current_dialogue = current_dialogue
         self.memory_state = self._generate_memory_with_llm()
 
     def _generate_memory_with_llm(self):
         # Prepare Metadata String
-        metadata_str = "\n".join([f"{k}: {v}" for k, v in self.raw_data.items() if pd.notna(v) and k != 'full_dialogue'])
+        metadata_str = "\\n".join([f"{k}: {v}" for k, v in self.raw_data.items() if pd.notna(v) and k != 'full_dialogue'])
         
-        # Prepare Context (History of previous dialogues)
-        if isinstance(self.dialogue_text, str):
-            context_str = self.dialogue_text
-        else:
-            context_str = ""
+        # Prepare Previous Memory
+        prev_mem_str = "None"
+        if self.previous_memory:
+            prev_mem_str = json.dumps(self.previous_memory, ensure_ascii=False, indent=2)
+            
+        # Current Dialogue Session
+        curr_dialogue_str = self.current_dialogue if isinstance(self.current_dialogue, str) else ""
         
         prompt = MEMORY_CONSTRUCTION_PROMPT.format(
             metadata=metadata_str,
-            context=context_str
+            previous_memory=prev_mem_str,
+            current_dialogue=curr_dialogue_str
         )
         
         try:
             response = generate_response(prompt, temperature=0.0)
-            # Clean up potential markdown
             if "```json" in response:
                 response = response.split("```json")[1].split("```")[0].strip()
             elif "```" in response:
                 response = response.split("```")[1].split("```")[0].strip()
             
-            return json.loads(response)
+            parsed = json.loads(response)
+            
+            # Ensure proper structure
+            return {
+                "factual": parsed.get("factual", []),
+                "episodic": parsed.get("episodic", []),
+                "working": parsed.get("working", [])
+            }
         except Exception as e:
             print(f"Error generating memory for case {self.raw_data.get('case_no')}: {e}")
-            # Fallback to simple structure if LLM fails
-            return [
-                ["用户", "姓名", "未知"],
-                ["用户", "风险等级", "未知"],
-                ["用户", "当前欠款", str(self.raw_data.get('new_coll_prcp_amt', 0))]
-            ]
-
-    def to_dict(self):
-        return self.memory_state
+            # Fallback structure
+            if self.previous_memory:
+                return self.previous_memory
+            else:
+                return {
+                    "factual": [f"用户 当前欠款余额 {self.raw_data.get('new_coll_prcp_amt', '0')}"],
+                    "episodic": ["记忆提取失败，使用兜底状态"],
+                    "working": ["记忆提取失败，工作记忆未知"]
+                }
 
 def parse_dialogue(full_dialogue):
     """
@@ -106,34 +116,29 @@ def main():
             if MAX_SAMPLES > 0 and processed_count >= MAX_SAMPLES:
                 break
                 
-            # History buffer for this case
-            # We store the full text of previous dialogues
-            history_dialogues = []
+            # Ongoing core memory state for this specific user/case
+            current_memory_state = None
             
             # Iterate through each dialogue in the case (Chronological Order)
             for idx, row in group.iterrows():
                 full_dialogue = row.get('full_dialogue', '')
                 turns = parse_dialogue(full_dialogue)
                 
-                # --- CRITICAL FIX: Use History Context ---
-                # The input to memory generation is the PAST history
-                # We concatenate the last 3 dialogues to avoid context overflow
-                # (User requested long context, but let's keep it safe for now, can increase K)
-                K = 5
+                # --- NEW LOGIC: Evolution ---
+                # The input to memory generation is the PREVIOUS state + CURRENT dialog
+                call_date = row.get('call_start_time', 'Unknown Date')
                 
-                # Format history with Date Headers
-                history_text_parts = []
-                for h_item in history_dialogues[-K:]:
-                    h_date = h_item.get('date', 'Unknown Date')
-                    h_content = h_item.get('content', '')
-                    history_text_parts.append(f"=== Session ({h_date}) ===\n{h_content}")
+                # Format current session
+                current_session_text = f"=== Session ({call_date}) ===\\n{full_dialogue}"
                 
-                history_text = "\n\n".join(history_text_parts)
-                
-                # Generate Memory based on HISTORY + METADATA
-                memory = UserMemory(row, history_text)
+                # Generate new Memory Snapshot
+                memory_obj = UserMemory(row, current_memory_state, current_session_text)
+                new_memory_state = memory_obj.memory_state
                 
                 # Generate Snapshots for each Agent Turn in the CURRENT dialogue
+                # Note: They will all share the *updated* memory state.
+                # In strict RL rollout, memory updates per *turn*, but for SFT 
+                # offline data, updating per *session* is acceptable (and much faster).
                 context_buffer = []
                 for i, turn in enumerate(turns):
                     speaker = turn['speaker']
@@ -143,22 +148,19 @@ def main():
                             "case_no": str(case_no),
                             "record_no": str(row.get('record_no')),
                             "turn_index": i,
-                            "memory_state": memory.to_dict(), # This memory is based on history
+                            "memory_state": new_memory_state, # Use the freshly updated 3-part memory
                             "context_log": list(context_buffer) # This is the current conversation so far
                         }
-                        f.write(json.dumps(snapshot, ensure_ascii=False) + '\n')
+                        f.write(json.dumps(snapshot, ensure_ascii=False) + '\\n')
                 
                     context_buffer.append(turn)
                 
-                # After processing this dialogue, add it to history for the NEXT dialogue
-                # Store as dict with metadata
-                history_dialogues.append({
-                    "date": str(row.get('call_start_time', 'Unknown')),
-                    "content": full_dialogue
-                })
+                # Roll memory forward to the next session
+                current_memory_state = new_memory_state
                 f.flush()
             
             processed_count += 1
+
     
     print(f"Done! Saved snapshots to {OUTPUT_PATH}")
 

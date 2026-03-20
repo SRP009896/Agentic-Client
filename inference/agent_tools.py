@@ -1,12 +1,16 @@
 import json
 import os
 import pickle
-import networkx as nx
 import numpy as np
 import faiss
 import torch
+import jieba
 from typing import List, Dict, Any, Tuple
 from transformers import AutoModel, AutoTokenizer
+from rank_bm25 import BM25Okapi
+
+# We import the LLM generator for rewrite and filter
+from utils import generate_response
 
 # Configuration
 # EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "Qwen/Qwen2.5-0.5B-Instruct")
@@ -50,67 +54,121 @@ class EmbeddingModel:
                 
         return np.vstack(all_embeddings)
 
-class PersonalKnowledgeGraph:
+class PersonalMemoryRetrieval:
     """
-    Handles 'lookup_profile' using NetworkX + FAISS.
+    Handles 'lookup_profile' using Hybrid Search (FAISS + BM25) + LLM Rewrite/Filter.
     """
-    def __init__(self, triples: List[List[str]], embeddings: np.ndarray, embedder: EmbeddingModel):
-        self.graph = nx.MultiDiGraph()
+    def __init__(self, texts: List[str], embeddings: np.ndarray, embedder: EmbeddingModel):
         self.embedder = embedder
-        self.triples = triples
+        self.texts = texts
         self.index = None
+        self.bm25 = None
         
-        self._build_graph()
-        self._build_index(embeddings)
+        if self.texts and len(self.texts) > 0:
+            self._build_indexes(embeddings)
 
-    def _build_graph(self):
-        for triple in self.triples:
-            if len(triple) == 3:
-                s, p, o = triple
-                self.graph.add_edge(s, o, relation=p)
-
-    def _build_index(self, embeddings):
+    def _build_indexes(self, embeddings):
+        # 1. FAISS
         if embeddings is not None and len(embeddings) > 0:
             dim = embeddings.shape[1]
             self.index = faiss.IndexFlatIP(dim)
             self.index.add(embeddings)
             
-    def search(self, query: str, top_k: int = 3) -> str:
-        if self.index is None or self.index.ntotal == 0:
+        # 2. BM25 (built on the fly since corpus is small per user)
+        tokenized_corpus = [list(jieba.cut(text)) for text in self.texts]
+        self.bm25 = BM25Okapi(tokenized_corpus)
+        
+    def _rewrite_query(self, raw_query: str) -> List[str]:
+        prompt = f"""# Role
+你是一个智能查询重写器。用户的输入可能是不规范的、包含多跳逻辑的或者是口语化的。
+你需要将其改写成包含 2 个独立且具体的检索关键词短语（用于向量和BM25检索）。
+
+# Input Raw Query
+"{raw_query}"
+
+# Output
+请分行输出重写后的短句，每行要求：
+- 提取最核心的实体和意图
+- 去除多余的助词和语气词
+- 只输出纯文本行，不要前缀标号。例子：
+用户当前欠款总额
+最近一次通话的还款承诺
+"""
+        try:
+            res = generate_response(prompt, temperature=0.3).strip()
+            queries = [q.strip() for q in res.split('\\n') if q.strip()]
+            queries = [q for q in queries if len(q) > 1]
+            if not queries:
+                return [raw_query]
+            return queries[:2]  # Keep it constrained
+        except Exception:
+            return [raw_query]
+            
+    def _filter_with_llm(self, raw_query: str, candidates: List[str]) -> str:
+        candidates_str = "\\n".join([f"- {c}" for c in candidates])
+        prompt = f"""# Role
+你是一个信息提取器。你的任务是从一组杂乱的记忆片段召回结果中，提取出真正能回答用户 Query 的信息。
+
+# Original Query
+"{raw_query}"
+
+# Recalled Memory Candidates
+{candidates_str}
+
+# Task
+阅读上面的记忆候选集：
+1. 如果里面有相关信息能回答 Query，请将其综合成一段连贯且精准的回答返回（不要复述没有用到的信息）。
+2. 如果没有任何片段能回答或与 Query 相关，请仅仅输出："未找到相关信息。"
+
+# Output
+只输出最终的提取结果。"""
+        try:
+            return generate_response(prompt, temperature=0.1).strip()
+        except Exception:
+            return "\\n".join(candidates[:3]) # fallback to raw top 3
+            
+    def search(self, raw_query: str, top_k: int = 5) -> str:
+        if self.index is None or self.index.ntotal == 0 or not self.texts:
             return "No information found."
             
-        # 1. FAISS Search
-        query_vec = self.embedder.encode([query])
-        scores, indices = self.index.search(query_vec, top_k)
+        # 1. Query Rewrite
+        expanded_queries = self._rewrite_query(raw_query)
+        expanded_queries.append(raw_query) # Always include original
         
-        hits = []
-        hit_nodes = set()
+        # We will use Dict to track max score per document
+        all_candidates_scores = {} # text -> score
         
-        for i, idx in enumerate(indices[0]):
-            if idx == -1 or scores[0][i] < 0.3: 
-                continue
-            triple = self.triples[idx]
-            hits.append(triple)
-            hit_nodes.add(triple[0])
-            hit_nodes.add(triple[2])
-            
-        # 2. Subgraph Expansion
-        expanded_hits = []
-        for node in hit_nodes:
-            if node in self.graph:
-                for neighbor, edge_data in self.graph[node].items():
-                    for k, attr in edge_data.items():
-                        relation = attr.get('relation', 'related_to')
-                        t = [node, relation, neighbor]
-                        if t not in hits and t not in expanded_hits:
-                            expanded_hits.append(t)
-                            
-        final_results = hits + expanded_hits[:2]
+        for q in expanded_queries:
+            # Dense Search
+            q_vec = self.embedder.encode([q])
+            D, I = self.index.search(q_vec, top_k)
+            for score, idx in zip(D[0], I[0]):
+                if idx != -1 and score > 0.3:
+                    text = self.texts[idx]
+                    all_candidates_scores[text] = max(all_candidates_scores.get(text, 0), score)
+                    
+            # Sparse Search (BM25)
+            tokenized_q = list(jieba.cut(q))
+            bm25_scores = self.bm25.get_scores(tokenized_q)
+            top_bm25_idx = np.argsort(bm25_scores)[::-1][:top_k]
+            for idx in top_bm25_idx:
+                score = bm25_scores[idx]
+                if score > 1.0: # threshold
+                    text = self.texts[idx]
+                    # We slightly normalize BM25 score to mix with cosine, tough practically RRF is better.
+                    # Here we just use a simplified scoring accumulation for the sake of speed.
+                    all_candidates_scores[text] = all_candidates_scores.get(text, 0) + (score * 0.1)
+
+        # Sort and take top_k overall
+        sorted_candidates = sorted(all_candidates_scores.items(), key=lambda x: x[1], reverse=True)
+        top_candidates = [k for k, v in sorted_candidates[:top_k]]
         
-        if not final_results:
+        if not top_candidates:
             return "No relevant information found in profile."
             
-        return "\n".join([f"- {t[0]} {t[1]} {t[2]}" for t in final_results])
+        # 3. LLM Filter / Rerank
+        final_answer = self._filter_with_llm(raw_query, top_candidates)
+        return final_answer
 
 class PolicyKnowledgeBase:
     """
@@ -185,17 +243,17 @@ class AgentTools:
                 case_data = all_memories.get(key)
                 
                 if case_data:
-                    self.pkg = PersonalKnowledgeGraph(
-                        case_data['triples'], 
+                    self.pkg = PersonalMemoryRetrieval(
+                        case_data.get('texts', []), # We use texts instead of triples now
                         case_data['embeddings'], 
                         self.embedder
                     )
                 else:
                     print(f"Case {case_no}-{record_no} not found in Memory DB.")
-                    self.pkg = PersonalKnowledgeGraph([], None, self.embedder)
+                    self.pkg = PersonalMemoryRetrieval([], None, self.embedder)
         else:
             print("Memory DB file not found.")
-            self.pkg = PersonalKnowledgeGraph([], None, self.embedder)
+            self.pkg = PersonalMemoryRetrieval([], None, self.embedder)
 
     def lookup_profile(self, query: str) -> str:
         if self.pkg:

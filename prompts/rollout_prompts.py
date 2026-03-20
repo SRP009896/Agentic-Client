@@ -8,7 +8,7 @@ Terminology:
 
 TOOL_DEFINITIONS = """
 Available Tools:
-1. lookup_profile(query: str): 检索用户的个人知识图谱 (Factual Memory)。涵盖用户的静态属性（姓名、欠款金额、逾期天数、风险等级）、行为特征（施压耐受度、谈判风格）和历史事件（过去的承诺、违约记录等）。
+1. lookup_profile(query: str): 检索用户的个人知识图谱 (Factual/Episodic/Working Memory)。你可以输入自然语言长句或包含多跳逻辑的复杂问题（如："用户上个月承诺的还款后来到底还了没"，"用户目前的施压耐受度怎样，之前有无被激怒过"）。包含用户的静态属性、过往互动流水摘要、以及随对话动态更新的关键状态。
 2. check_policy(query: str): 检索催收策略库 (Experiential Memory)。输入应为描述当前情况和需求的自然语言句子 (e.g. "用户失业且拒绝还款，寻求施压策略")。返回匹配的 SOP 条目，包含策略名称、执行动作和话术模板。
 """
 

@@ -100,13 +100,22 @@ def main():
                     snap = json.loads(line)
                     if snap.get('turn_index') == 0:
                         key = (str(snap['case_no']), str(snap['record_no']))
-                        triples = snap.get('memory_state', [])
+                        # memory_state is now a dict: {"factual": [...], "episodic": [...], "working": [...]}
+                        mem_dict = snap.get('memory_state', {})
                         
-                        if triples:
-                            texts = [f"{t[0]} {t[1]} {t[2]}" for t in triples]
+                        # Flatmap all items into a single list of text documents
+                        texts = []
+                        if isinstance(mem_dict, dict):
+                            for cat in ['factual', 'episodic', 'working']:
+                                texts.extend(mem_dict.get(cat, []))
+                        elif isinstance(mem_dict, list):
+                            # Backwards compatibility just in case
+                            texts = [f"{t[0]} {t[1]} {t[2]}" for t in mem_dict if len(t) == 3]
+                            
+                        if texts:
                             emb = embedder.encode(texts, normalize_embeddings=True)
                             memory_data[key] = {
-                                "triples": triples,
+                                "texts": texts, # Save texts for BM25 and context filtering
                                 "embeddings": emb
                             }
                 except:
